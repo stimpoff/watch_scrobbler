@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "_macros.html" import what, progress %}
+{% block content %}
+<div class="row" style="justify-content:space-between;margin-bottom:14px">
+  <h1 style="margin:0">Ke kontrole ({{ events|length }})</h1>
+  <form class="inline" method="post" action="/review/push"><button class="primary">Zapsat vyřešené</button></form>
+</div>
+<p class="muted small">Sem padají zhlédnutí, u kterých si párování na TMDB nebylo jisté. Vyber kandidáta, nebo zadej TMDB id ručně
+(číslo z adresy themoviedb.org/movie/<strong>603</strong> nebo /tv/<strong>1399</strong>). Zapamatované párování se použije i příště.</p>
+{% for e in events %}
+{% set note = e.note|fromjson %}
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <div>{{ what(e) }} <span class="muted small">· {{ labels.get(e.service, e.service) }} · {{ e.watched_at|dt }} · průběh {{ progress(e.progress) }}</span></div>
+    <div class="small">
+      <a href="https://www.themoviedb.org/search?query={{ (e.show_title or e.title)|urlencode }}" target="_blank">hledat na TMDB</a> ·
+      <a href="/events/{{ e.id }}">detail</a>
+      {% include "_event_actions.html" %}
+    </div>
+  </div>
+  <p class="small warn" style="margin:6px 0">{{ note.get('reason', 'nejisté párování') }}</p>
+  {% set is_tv = e.kind == 'episode' or note.get('search_kind') == 'tv' %}
+  {% if note.get('candidates') %}
+  <table class="small">
+    <tr><th>Kandidát</th><th>Rok</th><th>Skóre</th><th></th></tr>
+    {% for c in note.candidates %}
+    <tr><td><a target="_blank" href="https://www.themoviedb.org/{{ 'tv' if is_tv else 'movie' }}/{{ c.tmdb_id }}">{{ c.title }}</a></td><td>{{ c.year or '–' }}</td><td>{{ '%.2f' % c.score }}</td>
+      <td>{% if not is_tv %}
+        <form class="inline" method="post" action="/review/{{ e.id }}"><input type="hidden" name="kind" value="movie"><input type="hidden" name="tmdb_id" value="{{ c.tmdb_id }}"><input type="hidden" name="remember" value="1"><button>tohle</button></form>
+      {% else %}<span class="muted">id {{ c.tmdb_id }}</span>{% endif %}</td></tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  <form class="row" method="post" action="/review/{{ e.id }}" style="margin-top:10px">
+    <select name="kind"><option value="movie" {{ 'selected' if not is_tv }}>film</option><option value="tv" {{ 'selected' if is_tv }}>seriál (díl)</option></select>
+    <input name="tmdb_id" type="number" placeholder="TMDB id" required style="width:120px" value="{{ e.tmdb_show_id or '' }}">
+    <input name="season" type="number" placeholder="řada" style="width:80px" value="{{ e.season if e.season is not none else '' }}">
+    <input name="episode" type="number" placeholder="díl" style="width:80px" value="{{ e.episode if e.episode is not none else '' }}">
+    <label style="margin:0"><input type="checkbox" name="remember" checked> zapamatovat</label>
+    <button class="primary">Uložit</button>
+  </form>
+</div>
+{% else %}
+<div class="card muted">Nic ke kontrole. 👍</div>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import what, status, progress, tmdb_link %}
+{% block content %}
+<p><a href="/events">← zpět</a></p>
+<h1>{{ what(e) }}</h1>
+<div class="grid g2">
+<div class="card">
+  <table>
+    <tr><th>Stav</th><td>{{ status(e.status, statuses) }}</td></tr>
+    <tr><th>Služba</th><td>{{ labels.get(e.service, e.service) }} <span class="muted small">{{ e.service_item_id }}</span></td></tr>
+    <tr><th>Druh</th><td>{{ e.kind }}</td></tr>
+    <tr><th>Zhlédnuto</th><td>{{ e.watched_at|dt }}</td></tr>
+    <tr><th>Průběh</th><td>{{ progress(e.progress) }}</td></tr>
+    <tr><th>TMDB</th><td>{{ tmdb_link(e) }}</td></tr>
+    {% if e.imdb_id %}<tr><th>IMDb</th><td><a target="_blank" href="https://www.imdb.com/title/{{ e.imdb_id }}">{{ e.imdb_id }}</a></td></tr>{% endif %}
+    <tr><th>Do Traktu</th><td>{{ e.trakt_synced_at|dt }}</td></tr>
+    <tr><th>Do Floppy</th><td>{% if e.floppy_status == 'ok' %}<span class="ok">ano</span> {{ e.floppy_at|dt }}{% elif e.floppy_status == 'rejected' %}<span class="bad">odmítnuto</span> {{ e.floppy_at|dt }}<div class="small bad">{{ e.floppy_note }}</div>{% elif e.floppy_status == 'skipped' %}<span class="muted">vynecháno</span>{% else %}–{% endif %}</td></tr>
+    <tr><th>Vytvořeno</th><td class="small">{{ e.created_at|dt }} · změna {{ e.updated_at|dt }}</td></tr>
+  </table>
+  <p>{% include "_event_actions.html" %}</p>
+  {% if e.status == 'review' %}<p><a href="/review">Vyřešit ve frontě ke kontrole →</a></p>{% endif %}
+</div>
+<div class="card">
+  <h2>Poznámka párování</h2>
+  {% if e.note %}<pre>{{ e.note }}</pre>{% else %}<p class="muted">–</p>{% endif %}
+</div>
+</div>
+<div class="card"><h2>Surová data ze služby</h2><pre>{{ raw }}</pre></div>
+{% endblock %}

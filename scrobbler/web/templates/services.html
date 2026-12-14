@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% from "_macros.html" import progress %}
+{% block content %}
+<h1>Služby</h1>
+{% for s in services %}
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <h2 style="margin:0">{{ s.label }}
+      {% if not s.implemented %}<span class="chip">neimplementováno</span>{% elif not s.enabled %}<span class="chip">vypnuto</span>{% endif %}
+      {% if s.running %}<span class="chip"><span class="spin">⟳</span> běží</span>{% endif %}
+    </h2>
+    {% if s.implemented and s.name != 'ha' %}
+    <div class="row">
+      <form class="inline" method="post" action="/services/{{ s.name }}/discover"><button title="Uloží všechna JSON data stránky do data/discovery">Discovery</button></form>
+      <form class="inline" method="post" action="/services/{{ s.name }}/sync"><button class="primary">Synchronizovat</button></form>
+    </div>
+    {% endif %}
+  </div>
+  <div class="grid g2" style="margin-top:10px">
+    <table class="small">
+      <tr><th>Poslední běh</th><td>{{ s.state.get('last_run')|dt }} <span class="muted">({{ s.state.get('last_run')|ago }})</span></td></tr>
+      <tr><th>Výsledek</th><td>{% if s.state.get('ok') %}<span class="ok">OK</span>, {{ s.state.get('last_items', 0) }} položek{% elif s.state.get('error') %}<span class="bad">{{ s.state.error }}</span>{% else %}–{% endif %}</td></tr>
+      <tr><th>Záznamů</th><td>{{ s.events }} zhlédnutí{% if s.snapshots %}, {{ s.snapshots }} rozkoukaných ve snímku{% endif %}</td></tr>
+      {% if s.name != 'ha' %}<tr><th>Interval</th><td>{% if s.interval %}každých {{ s.interval }} min{% else %}jen noční běh a podnět z HA{% endif %}</td></tr>{% endif %}
+    </table>
+    <div class="small">
+      {% if s.login.needed %}
+        <strong>Přihlášení:</strong>
+        {% if s.state.get('login_required') %}<span class="bad">vypršelo</span>{% elif s.login.present %}<span class="ok">uloženo {{ s.login.saved_at|dt }}</span>{% else %}<span class="warn">chybí</span>{% endif %}
+        {% if s.login.expires %}<br><span class="muted">Cookies orientačně platí do {{ s.login.expires|dt('%d.%m.%Y') }}.</span>{% endif %}
+        <p class="muted">Přihlášení se dělá na Macu (je potřeba viditelný prohlížeč):<br>
+        <code>python -m scrobbler login {{ s.name }}</code><br>
+        a soubor <code>data/state/{{ s.name }}.json</code> se zkopíruje do datové složky na serveru.</p>
+      {% elif s.name == 'plex' %}
+        <strong>Přístup:</strong> {% if s.login.plex %}<span class="ok">PLEX_URL a PLEX_TOKEN nastaveny</span>{% else %}<span class="warn">chybí PLEX_URL nebo PLEX_TOKEN</span>{% endif %}
+      {% elif s.name == 'ha' %}
+        <p class="muted">Home Assistant posílá stav přehrávání Apple TV na <code>POST /ha/nowplaying</code>.
+        Aplikace se mapují na služby v <a href="/settings">Nastavení</a>; poslední zprávy jsou v <a href="/runs">Bězích</a>.</p>
+      {% elif not s.implemented %}
+        <p class="muted">Adaptér zatím chybí (viz CONTEXT.md, sekce Zbývá).</p>
+      {% endif %}
+    </div>
+  </div>
+  {% set snap = snapshots.get(s.name) %}
+  {% if snap %}
+  <details style="margin-top:10px"><summary class="small">Rozkoukané podle posledního snímku ({{ snap|length }})</summary>
+    <table class="small" style="margin-top:8px">
+      <tr><th>Název</th><th>Díl</th><th>Průběh</th><th>Poprvé</th><th>Naposledy</th></tr>
+      {% for key, it in snap.items() %}
+      <tr><td>{{ it.data.title }}</td><td>{% if it.data.episode %}S{{ it.data.season or '?' }}E{{ it.data.episode }}{% if it.data.episode_title %} · {{ it.data.episode_title }}{% endif %}{% endif %}</td>
+        <td>{{ progress(it.progress) }}</td><td>{{ it.first_seen|dt }}</td><td>{{ it.last_seen|dt }}</td></tr>
+      {% endfor %}
+    </table>
+    <form method="post" action="/services/{{ s.name }}/reset" style="margin-top:8px"><button>Smazat snímek</button> <span class="muted small">(příští běh začne načisto, nic se „nedokouká“)</span></form>
+  </details>
+  {% endif %}
+</div>
+{% endfor %}
+{% endblock %}

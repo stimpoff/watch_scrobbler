@@ -1,0 +1,49 @@
+# Zkopíruj do datové složky jako config.yaml (v Dockeru /data/config.yaml).
+# Většinu hodnot jde měnit i ve webovém rozhraní v sekci Nastavení.
+
+watched_threshold: 90          # % délky, od kdy je dokoukáno
+accept_unknown_progress: true  # služba průběh neřekne -> brát jako dokoukané
+import_since_days: 30          # první běh služby: starší zhlédnutí přeskočit
+dry_run: false                 # true = nic nezapisovat do Traktu ani do Floppy
+language: cs-CZ                # jazyk hledání na TMDB
+region: CZ
+nightly_at: "03:30"            # noční kontrola všech služeb
+timezone: Europe/Prague
+# plex_url: http://192.168.1.10:32400   # nebo proměnná PLEX_URL
+
+services:
+  netflix:
+    enabled: true
+    interval_minutes: 0        # 0 = jen noční běh a podnět z HA
+    pages: 2                   # kolik stránek historie po 50 položkách číst
+  hbomax:
+    enabled: true
+    interval_minutes: 0
+    # extra_paths: ["/my-stuff"]
+  plex:
+    enabled: true
+    interval_minutes: 15
+    # account_id: 1            # jen vaše přehrávání, když Plex sdílíte
+    # verify_ssl: false
+  oneplay:
+    enabled: true              # adaptér zatím chybí, v rozhraní je „neimplementováno“
+  primaplus:
+    enabled: true              # adaptér zatím chybí
+  ha:
+    enabled: true
+    sync_delay_seconds: 90     # po konci přehrávání počkat, než služba zapíše historii
+
+# Floppy (https://github.com/dannyvfilms/Floppy) jako další cíl vedle Traktu, nebo místo něj.
+# Zapne se, jakmile jsou nastavené FLOPPY_URL a FLOPPY_TOKEN. Jde měnit i v rozhraní na stránce Floppy.
+floppy:
+  enabled: true
+  mode: play                   # play = každé zhlédnutí je přehrání | mark = jen označit jako viděné
+  skip_services: []            # např. [plex], když má Floppy zapnutou vlastní integraci Plexu
+  # url: http://192.168.1.10:8000   # nebo proměnná FLOPPY_URL
+  # verify_ssl: false
+
+# app_id / app_name z media_player v HA -> služba. Doplňuje výchozí mapu v config.py.
+ha_app_map:
+  com.netflix.Netflix: netflix
+  com.wbd.stream: hbomax
+  com.plexapp.plex: plex

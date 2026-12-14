@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import what, status, progress, tmdb_link %}
+{% block content %}
+<h1>Zhlédnutí</h1>
+<div class="filters">
+  <a class="chip {{ 'on' if not f_status }}" href="?service={{ f_service }}&q={{ q }}">vše ({{ stats.values()|sum }})</a>
+  {% for k, v in statuses.items() %}
+  <a class="chip s-{{ k }} {{ 'on' if f_status == k }}" href="?status={{ k }}&service={{ f_service }}&q={{ q }}">{{ v }} ({{ stats.get(k, 0) }})</a>
+  {% endfor %}
+</div>
+<form class="row" method="get" style="margin-bottom:14px">
+  <input type="hidden" name="status" value="{{ f_status }}">
+  <select name="service"><option value="">všechny služby</option>
+    {% for s in services %}<option value="{{ s }}" {{ 'selected' if s == f_service }}>{{ labels.get(s, s) }}</option>{% endfor %}
+  </select>
+  <input name="q" value="{{ q }}" placeholder="hledat název">
+  <button>Filtrovat</button>
+</form>
+<div class="card">
+<table>
+  <tr><th>Kdy</th><th>Služba</th><th>Co</th><th>Průběh</th><th>TMDB</th><th>Stav</th><th></th></tr>
+  {% for e in events %}
+  <tr>
+    <td class="small">{{ e.watched_at|dt }}</td><td>{{ labels.get(e.service, e.service) }}</td>
+    <td><a href="/events/{{ e.id }}" style="text-decoration:none">{{ what(e) }}</a></td>
+    <td>{{ progress(e.progress) }}</td><td>{{ tmdb_link(e) }}</td><td>{{ status(e.status, statuses) }}</td>
+    <td class="small" style="white-space:nowrap">{% include "_event_actions.html" %}</td>
+  </tr>
+  {% else %}<tr><td colspan="7" class="muted">Nic tu není.</td></tr>{% endfor %}
+</table>
+</div>
+{% endblock %}

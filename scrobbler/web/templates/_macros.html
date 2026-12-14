@@ -1,0 +1,17 @@
+{% macro what(e) -%}
+{% if e.kind == 'episode' -%}
+<strong>{{ e.show_title or '?' }}</strong> <span class="muted">S{{ '%02d' % e.season if e.season is not none else '??' }}E{{ '%02d' % e.episode if e.episode is not none else '??' }}</span>{% if e.title and e.title != e.show_title %} · {{ e.title }}{% endif %}
+{%- else -%}
+<strong>{{ e.title }}</strong>{% if e.year %} <span class="muted">({{ e.year }})</span>{% endif %}
+{%- endif %}
+{%- endmacro %}
+
+{% macro status(s, statuses) -%}<span class="chip s-{{ s }}">{{ statuses.get(s, s) }}</span>{%- endmacro %}
+
+{% macro tmdb_link(e) -%}
+{% if e.kind == 'movie' and e.tmdb_id %}<a class="small" target="_blank" href="https://www.themoviedb.org/movie/{{ e.tmdb_id }}">TMDB {{ e.tmdb_id }}</a>
+{% elif e.tmdb_show_id %}<a class="small" target="_blank" href="https://www.themoviedb.org/tv/{{ e.tmdb_show_id }}{% if e.season is not none and e.episode is not none %}/season/{{ e.season }}/episode/{{ e.episode }}{% endif %}">TMDB {{ e.tmdb_show_id }}</a>
+{% else %}<span class="muted small">–</span>{% endif %}
+{%- endmacro %}
+
+{% macro progress(p) -%}{% if p is none %}<span class="muted">?</span>{% else %}{{ '%.0f' % p }} %{% endif %}{%- endmacro %}

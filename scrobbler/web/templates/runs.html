@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Běhy</h1>
+<div class="card">{% include "_runs_table.html" %}</div>
+<div class="card">
+  <h2>Poslední zprávy z Home Assistantu</h2>
+  <table>
+    <tr><th>Kdy</th><th>Přehrávač</th><th>Stav</th><th>Aplikace</th><th>Co</th><th>Pozice</th></tr>
+    {% for h in ha_events %}
+    <tr><td class="small">{{ h.at|dt('%d.%m. %H:%M:%S') }}</td><td class="small">{{ h.entity_id or '–' }}</td><td>{{ h.state or '–' }}</td>
+      <td class="small">{{ h.app_name or '' }} <span class="muted">{{ h.app_id or '' }}</span></td>
+      <td>{% if h.media_series_title %}{{ h.media_series_title }} S{{ h.media_season }}E{{ h.media_episode }} · {% endif %}{{ h.media_title or '' }}</td>
+      <td class="small">{% if h.media_position and h.media_duration %}{{ (h.media_position / h.media_duration * 100)|round|int }} %{% else %}–{% endif %}</td></tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">Zatím nepřišla žádná zpráva. Nastavení automatizace je v README v části Home Assistant.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

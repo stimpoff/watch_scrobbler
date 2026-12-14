@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS events (
     tmdb_show_id    INTEGER,
     imdb_id         TEXT,
     -- partial: nedokoukáno | pending: čeká na párování | review: nutná ruční kontrola
-    -- matched: spárováno, čeká na Trakt | synced: v Traktu | ignored: ručně zahozeno
+    -- matched: spárováno, čeká na zápis | synced: zapsáno do všech cílů | ignored: ručně zahozeno
     status          TEXT NOT NULL,
     note            TEXT,
     raw             TEXT,
@@ -71,7 +71,27 @@ class Store:
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL")
         self._conn.executescript(SCHEMA)
+        self._migrate()
         self._conn.commit()
+
+    def _migrate(self) -> None:
+        """Doplní sloupce přidané později do starší databáze."""
+        cols = {r["name"] for r in self._conn.execute("PRAGMA table_info(events)")}
+        added = {
+            # kdy zhlédnutí odešlo do Traktu (synced_at = kdy je zapsané ve všech cílech)
+            "trakt_synced_at": "TEXT",
+            # Floppy: NULL čeká | ok | rejected (Floppy odmítl) | skipped (služba vynechaná)
+            "floppy_status": "TEXT",
+            "floppy_at": "TEXT",
+            "floppy_note": "TEXT",
+        }
+        for name, typ in added.items():
+            if name not in cols:
+                self._conn.execute(f"ALTER TABLE events ADD COLUMN {name} {typ}")
+                if name == "trakt_synced_at":
+                    # do teď byl jediným cílem Trakt
+                    self._conn.execute(
+                        "UPDATE events SET trakt_synced_at=synced_at WHERE status='synced'")
 
     # ---------- obecné ----------
     def close(self) -> None:
@@ -156,6 +176,14 @@ class Store:
         fields["updated_at"] = utcnow().isoformat()
         cols = ", ".join(f"{k}=?" for k in fields)
         self._exec(f"UPDATE events SET {cols} WHERE id=?", (*fields.values(), event_id))
+
+    def events_where(self, where: str, params: Iterable[Any] = (), limit: int = 1000) -> list[dict[str, Any]]:
+        rows = self._query(f"SELECT * FROM events WHERE {where} ORDER BY watched_at ASC LIMIT ?",
+                           (*params, limit))
+        return [dict(r) for r in rows]
+
+    def count(self, where: str, params: Iterable[Any] = ()) -> int:
+        return int(self._query(f"SELECT COUNT(*) AS n FROM events WHERE {where}", params)[0]["n"])
 
     def stats(self) -> dict[str, int]:
         rows = self._query("SELECT status, COUNT(*) AS n FROM events GROUP BY status")

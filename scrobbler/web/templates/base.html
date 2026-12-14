@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}watch_scrobbler{% endblock %}</title>
+<link rel="stylesheet" href="/static/style.css">
+{% if running %}<meta http-equiv="refresh" content="10">{% endif %}
+</head>
+<body>
+{% set path = request.url.path %}
+<header><div class="in">
+  <a class="brand" href="/">▶ watch_scrobbler</a>
+  <nav>
+    <a href="/" class="{{ 'on' if path == '/' }}">Přehled</a>
+    <a href="/events" class="{{ 'on' if path.startswith('/events') }}">Zhlédnutí</a>
+    <a href="/review" class="{{ 'on' if path == '/review' }}">Ke kontrole {% if review_count %}<span class="badge">{{ review_count }}</span>{% endif %}</a>
+    <a href="/services" class="{{ 'on' if path == '/services' }}">Služby</a>
+    <a href="/trakt" class="{{ 'on' if path == '/trakt' }}">Trakt</a>
+    <a href="/floppy" class="{{ 'on' if path == '/floppy' }}">Floppy</a>
+    <a href="/cache" class="{{ 'on' if path == '/cache' }}">Párování</a>
+    <a href="/runs" class="{{ 'on' if path == '/runs' }}">Běhy</a>
+    <a href="/settings" class="{{ 'on' if path == '/settings' }}">Nastavení</a>
+  </nav>
+  {% if running %}<span class="small muted"><span class="spin">⟳</span> běží: {{ running|join(', ') }}</span>{% endif %}
+</div></header>
+<main>
+{% if cfg.dry_run %}<div class="banner">Zkušební režim je zapnutý: nic se nezapisuje do Traktu ani do Floppy. Vypneš ho v <a href="/settings">Nastavení</a>.</div>{% endif %}
+{% if flash %}<div class="flash">{{ flash }}</div>{% endif %}
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>

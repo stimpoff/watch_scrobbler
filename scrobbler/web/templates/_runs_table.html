@@ -1,0 +1,15 @@
+<table>
+  <tr><th>Začátek</th><th>Služba</th><th>Spuštěno</th><th>Nalezeno</th><th>Nové</th><th>Spárováno</th><th>Ke kontrole</th><th>Zapsáno</th><th>Trvání</th><th>Výsledek</th></tr>
+  {% for r in runs %}
+  <tr>
+    <td class="small">{{ r.started_at|dt }}</td><td>{{ labels.get(r.service, r.service) }}</td><td class="small">{{ r.trigger }}</td>
+    <td>{{ r.get('seen', '–') }}{% if r.get('skipped_old') %} <span class="muted small">(−{{ r.skipped_old }} starých)</span>{% endif %}</td>
+    <td>{{ r.get('new', '–') }}</td><td>{{ r.get('matched', '–') }}</td><td>{{ r.get('review', '–') }}</td>
+    <td>{{ r.get('synced', '–') }}{% if 'floppy' in r %} <span class="muted small" title="Trakt / Floppy">({{ r.get('trakt', '–') }}/{{ r.floppy }})</span>{% endif %}{% if r.get('dry_run') %} <span class="muted small">(zkušebně {{ r.dry_run }})</span>{% endif %}</td>
+    <td class="small">{{ r.get('duration_s', '') }} s</td>
+    <td class="small">{% if r.ok %}<span class="ok">OK</span>{% else %}<span class="bad">{{ (r.error or 'chyba')[:140] }}</span>{% if r.get('login_required') %} <a href="/services">přihlásit</a>{% endif %}{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="10" class="muted">Zatím žádný běh.</td></tr>
+  {% endfor %}
+</table>

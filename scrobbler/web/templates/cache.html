@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Párování názvů</h1>
+<p class="muted small">Cache převodu „název ze služby → TMDB id“. Ručně potvrzená párování mají přednost. Smazáním se název při příštím výskytu spáruje znovu.</p>
+<form class="row" method="get" style="margin-bottom:14px"><input name="q" value="{{ q }}" placeholder="hledat"><button>Hledat</button></form>
+<div class="card">
+<table>
+  <tr><th>Druh</th><th>Název | rok</th><th>TMDB</th><th>Zdroj</th><th>Vytvořeno</th><th></th></tr>
+  {% for r in rows %}
+  {% set parts = r.cache_key.split('|') %}
+  <tr>
+    <td>{{ 'seriál' if r.kind == 'tv' else 'film' }}</td>
+    <td>{{ parts[1] }}{% if parts[2] %} <span class="muted">({{ parts[2] }})</span>{% endif %}</td>
+    <td>{% if r.tmdb_id %}<a target="_blank" href="https://www.themoviedb.org/{{ 'tv' if r.kind == 'tv' else 'movie' }}/{{ r.tmdb_id }}">{{ r.tmdb_id }}</a>{% else %}–{% endif %}</td>
+    <td>{% if r.manual %}<span class="chip">ručně</span>{% else %}<span class="muted small">automaticky</span>{% endif %}</td>
+    <td class="small">{{ r.created_at|dt }}</td>
+    <td><form class="inline" method="post" action="/cache/delete"><input type="hidden" name="cache_key" value="{{ r.cache_key }}"><button>smazat</button></form></td>
+  </tr>
+  {% else %}<tr><td colspan="6" class="muted">Cache je prázdná.</td></tr>{% endfor %}
+</table>
+</div>
+{% endblock %}

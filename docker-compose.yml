@@ -1,0 +1,13 @@
+services:
+  scrobbler:
+    build: .
+    image: watch-scrobbler:latest
+    container_name: watch-scrobbler
+    restart: unless-stopped
+    ports:
+      - "8765:8765"
+    volumes:
+      # Unraid: /mnt/user/appdata/watch-scrobbler
+      - ./data:/data
+    env_file: .env
+    shm_size: "1gb"   # Chromium potřebuje víc sdílené paměti než výchozích 64 MB

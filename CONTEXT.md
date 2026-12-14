@@ -31,6 +31,11 @@ adapters/base.py, netflix.py, hbomax.py, plex.py, continue_watching.py`
 
 ## Zbývá
 1. `adapters/oneplay.py`, `adapters/primaplus.py` (na `ContinueWatchingAdapter`)
-2. `adapters/ha_nowplaying.py` (relace z HA, ≥ 90 % → zhlédnutí; aplikace pokryté jiným adaptérem jen spouští jeho sync)
-3. `pipeline.py` (fetch → store → TMDB → Trakt, `import_since_days`), `server.py` (FastAPI: `/ha/nowplaying`, `/sync/{služba}`, `/review`), `__main__.py` (CLI: serve, login, sync, discover, trakt-auth, review)
-4. Testy parserů, Dockerfile + compose pro Unraid, HA balíček (rest_command + automatizace), README
+2. ~~`adapters/ha_nowplaying.py`~~ nahrazeno `server.handle_ha` (viz níže); případně zpřesnit průběh z HA
+3. Testy parserů
+4. Ověřit HBO Max a HA automatizaci na skutečných datech
+
+## Hotovo 2026-12-13
+- `pipeline.py`, `server.py` (webové rozhraní + `/ha/nowplaying`, `/sync/{služba}`, plánovač), `__main__.py` (CLI)
+- HA bez vlastního adaptéru řeší `server.handle_ha` (mapované aplikace spustí sync služby, ostatní se zapíší z atributů)
+- Dockerfile, docker-compose.yml, HA balíček v `homeassistant/`, README a `docs/`

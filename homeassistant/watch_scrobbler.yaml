@@ -1,0 +1,57 @@
+# Home Assistant balíček pro watch_scrobbler.
+# Ulož do config/packages/watch_scrobbler.yaml a v configuration.yaml povol balíčky:
+#   homeassistant:
+#     packages: !include_dir_named packages
+# Do secrets.yaml přidej:
+#   scrobbler_nowplaying_url: http://192.168.1.20:8765/ha/nowplaying
+#   scrobbler_sync_all_url: http://192.168.1.20:8765/sync/all
+#   scrobbler_secret: <stejné jako WEBHOOK_SECRET>
+# Entitu media_player.apple_tv_obyvak přepiš na svou Apple TV.
+
+rest_command:
+  scrobbler_nowplaying:
+    url: !secret scrobbler_nowplaying_url        # např. http://192.168.1.20:8765/ha/nowplaying
+    method: POST
+    headers:
+      X-Webhook-Secret: !secret scrobbler_secret
+    content_type: application/json
+    payload: >
+      {{ {
+        "entity_id": entity_id,
+        "state": state,
+        "app_id": attrs.get('app_id'),
+        "app_name": attrs.get('app_name'),
+        "media_title": attrs.get('media_title'),
+        "media_series_title": attrs.get('media_series_title'),
+        "media_season": attrs.get('media_season'),
+        "media_episode": attrs.get('media_episode'),
+        "media_content_type": attrs.get('media_content_type'),
+        "media_position": attrs.get('media_position'),
+        "media_duration": attrs.get('media_duration')
+      } | tojson }}
+  scrobbler_sync_all:
+    url: !secret scrobbler_sync_all_url          # např. http://192.168.1.20:8765/sync/all
+    method: POST
+    headers:
+      X-Webhook-Secret: !secret scrobbler_secret
+
+automation:
+  - id: watch_scrobbler_playback_ended
+    alias: "watch_scrobbler: konec přehrávání na Apple TV"
+    mode: queued
+    trigger:
+      # z přehrávání do pauzy / nečinnosti / vypnutí
+      - platform: state
+        entity_id: media_player.apple_tv_obyvak
+        from: playing
+    action:
+      - variables:
+          entity_id: "{{ trigger.entity_id }}"
+          state: "{{ trigger.to_state.state }}"
+          # atributy z doby přehrávání: po vypnutí už název ani pozice nejsou k dispozici
+          attrs: "{{ dict(trigger.from_state.attributes) }}"
+      - service: rest_command.scrobbler_nowplaying
+        data:
+          entity_id: "{{ entity_id }}"
+          state: "{{ state }}"
+          attrs: "{{ attrs }}"

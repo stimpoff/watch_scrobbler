@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% from "_macros.html" import what, status, progress %}
+{% block content %}
+<div class="row" style="justify-content:space-between;margin-bottom:14px">
+  <h1 style="margin:0">Přehled</h1>
+  <div class="row">
+    <form class="inline" method="post" action="/rematch"><button>Spárovat čekající</button></form>
+    <form class="inline" method="post" action="/services/all/sync"><button class="primary">Synchronizovat vše</button></form>
+  </div>
+</div>
+
+<div class="grid g4">
+  <div class="card stat"><div class="n">{{ stats.get('synced', 0) }}</div><div class="l">zapsáno{% if targets %} ({{ targets|map("capitalize")|join(" + ") }}){% endif %}</div></div>
+  <div class="card stat"><div class="n">{{ recent_week }}</div><div class="l">za posledních 7 dní</div></div>
+  <div class="card stat"><div class="n {{ 'warn' if stats.get('review') }}">{{ stats.get('review', 0) }}</div><div class="l"><a href="/review">ke kontrole</a></div></div>
+  <div class="card stat"><div class="n">{{ stats.get('matched', 0) + stats.get('pending', 0) }}</div><div class="l">čeká na zápis / párování</div></div>
+  <div class="card stat"><div class="n">{{ stats.get('partial', 0) }}</div><div class="l">rozkoukáno (pod {{ '%.0f' % cfg.watched_threshold }} %)</div></div>
+</div>
+
+<div class="grid g2">
+  <div class="card">
+    <h2>Služby</h2>
+    <table>
+      <tr><th>Služba</th><th>Přihlášení</th><th>Poslední běh</th><th>Zapsáno</th></tr>
+      {% for s in services %}
+      <tr>
+        <td>
+          {% if not s.implemented %}<span class="dot"></span>{% elif not s.enabled %}<span class="dot"></span>{% elif s.state.get('ok') == false %}<span class="dot bad"></span>{% elif s.state.get('ok') %}<span class="dot ok"></span>{% else %}<span class="dot warn"></span>{% endif %}
+          {{ s.label }}
+          {% if not s.implemented %}<span class="chip">neimplementováno</span>{% elif not s.enabled %}<span class="chip">vypnuto</span>{% endif %}
+        </td>
+        <td class="small">
+          {% if s.login.needed %}
+            {% if s.state.get('login_required') %}<span class="bad">vypršelo</span>
+            {% elif s.login.present %}<span class="ok">uloženo</span> <span class="muted">{{ s.login.saved_at|dt('%d.%m.') }}</span>
+            {% else %}<span class="warn">chybí</span>{% endif %}
+          {% elif s.name == 'plex' %}{% if s.login.plex %}<span class="ok">token</span>{% else %}<span class="warn">chybí PLEX_URL/TOKEN</span>{% endif %}
+          {% elif s.name == 'ha' %}<span class="muted">webhook</span>
+          {% else %}<span class="muted">–</span>{% endif %}
+        </td>
+        <td class="small">{% if s.running %}<span class="spin">⟳</span> běží{% else %}{{ s.state.get('last_run')|ago }}{% if s.state.get('error') %}<div class="bad">{{ s.state.error[:90] }}</div>{% endif %}{% endif %}</td>
+        <td>{{ per_service.get(s.name, 0) }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Trakt</h2>
+    {% if not trakt.configured %}<p class="warn">Chybí TRAKT_CLIENT_ID / TRAKT_CLIENT_SECRET.</p>
+    {% elif not trakt.logged_in %}<p class="warn">Nepřihlášeno. <a href="/trakt">Přihlásit</a></p>
+    {% else %}
+      <p><span class="dot ok"></span>Přihlášeno{% if trakt.username %} jako <strong>{{ trakt.username }}</strong>{% endif %}.
+      Token platí do {{ trakt.expires_at|dt('%d.%m.%Y') }} <span class="muted">({{ trakt.expires_in_days }} dní, obnovuje se sám)</span>.</p>
+    {% endif %}
+    <h2 style="margin-top:18px">Floppy</h2>
+    {% if not floppy.configured %}<p class="muted small">Nenastaveno (nepovinné). <a href="/floppy">Jak zapnout</a></p>
+    {% elif not floppy.enabled %}<p class="warn">Vypnuto v nastavení. <a href="/floppy">Floppy</a></p>
+    {% else %}
+      <p>{% if floppy.check and not floppy.check.ok %}<span class="dot bad"></span>{% else %}<span class="dot ok"></span>{% endif %}
+      Zapisuje se do <a target="_blank" href="{{ floppy.url }}">{{ floppy.url }}</a>. Posláno {{ floppy.sent }}{% if floppy.waiting %}, čeká {{ floppy.waiting }}{% endif %}{% if floppy.rejected %}, <a href="/floppy" class="bad">odmítnuto {{ floppy.rejected }}</a>{% endif %}.</p>
+    {% endif %}
+    <h2 style="margin-top:18px">Plán</h2>
+    <p class="small">Noční kontrola všech služeb: <strong>{{ next_nightly|dt }}</strong> <span class="muted">({{ cfg.timezone }})</span><br>
+    Práh dokoukání: <strong>{{ '%.0f' % cfg.watched_threshold }} %</strong>{% if cfg.accept_unknown_progress %}, neznámý průběh se bere jako dokoukané{% endif %}.<br>
+    Server běží od {{ started_at|dt }}.</p>
+    <h2 style="margin-top:18px">Klíče a tokeny</h2>
+    <div class="small">
+    {% for e in env if e.name not in ('SCROBBLER_DATA',) %}
+      <span class="chip" title="{{ e.why }}">{% if e.set %}<span class="ok">✓</span>{% else %}<span class="warn">✗</span>{% endif %} {{ e.name }}</span>
+    {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h2>Poslední zhlédnutí</h2><a class="small" href="/events">vše →</a></div>
+  <table>
+    <tr><th>Kdy</th><th>Služba</th><th>Co</th><th>Průběh</th><th>Stav</th></tr>
+    {% for e in events %}
+    <tr><td class="small">{{ e.watched_at|dt }}</td><td>{{ labels.get(e.service, e.service) }}</td>
+      <td><a href="/events/{{ e.id }}" style="text-decoration:none">{{ what(e) }}</a></td><td>{{ progress(e.progress) }}</td><td>{{ status(e.status, statuses) }}</td></tr>
+    {% else %}
+    <tr><td colspan="5" class="muted">Zatím nic. Spusť synchronizaci, nebo počkej na noční běh.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between"><h2>Poslední běhy</h2><a class="small" href="/runs">vše →</a></div>
+  {% include "_runs_table.html" %}
+</div>
+{% endblock %}

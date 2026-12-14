@@ -1,0 +1,16 @@
+{% set nxt = request.url.path ~ ('?' ~ request.url.query if request.url.query else '') %}
+{% if e.status == 'partial' %}
+<form class="inline" method="post" action="/events/{{ e.id }}/action"><input type="hidden" name="next" value="{{ nxt }}"><button name="action" value="force" title="Přesto zapsat jako dokoukané">dokoukáno</button></form>
+{% endif %}
+{% if e.status in ('review', 'ignored') %}
+<form class="inline" method="post" action="/events/{{ e.id }}/action"><input type="hidden" name="next" value="{{ nxt }}"><button name="action" value="retry">znovu spárovat</button></form>
+{% endif %}
+{% if e.status == 'synced' %}
+<form class="inline" method="post" action="/events/{{ e.id }}/action"><input type="hidden" name="next" value="{{ nxt }}"><button name="action" value="unsync" title="Pošle záznam znovu do Traktu i Floppy">poslat znovu</button></form>
+{% endif %}
+{% if e.get('floppy_status') == 'rejected' %}
+<form class="inline" method="post" action="/events/{{ e.id }}/action"><input type="hidden" name="next" value="{{ nxt }}"><button name="action" value="floppy_retry" title="Floppy záznam odmítl, zkusit znovu">znovu do Floppy</button></form>
+{% endif %}
+{% if e.status not in ('ignored', 'synced') %}
+<form class="inline" method="post" action="/events/{{ e.id }}/action"><input type="hidden" name="next" value="{{ nxt }}"><button name="action" value="ignore">zahodit</button></form>
+{% endif %}

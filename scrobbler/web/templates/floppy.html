@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% from "_macros.html" import what %}
+{% block content %}
+<h1>Floppy</h1>
+<div class="grid g2">
+<div class="card">
+  <h2>Stav</h2>
+  <table>
+    <tr><th>Adresa a token</th><td>{% if floppy.configured %}<span class="ok">nastaveno</span> <a target="_blank" href="{{ floppy.url }}">{{ floppy.url }}</a>{% else %}<span class="warn">chybí FLOPPY_URL / FLOPPY_TOKEN</span>{% endif %}</td></tr>
+    <tr><th>Zápis</th><td>{% if floppy.enabled %}<span class="ok">zapnutý</span>{% elif floppy.configured %}<span class="warn">vypnutý</span>{% else %}–{% endif %}</td></tr>
+    {% if floppy.check %}<tr><th>Poslední ověření</th><td>{% if floppy.check.ok %}<span class="ok">OK</span>{% else %}<span class="bad">{{ floppy.check.message }}</span>{% endif %} <span class="muted small">{{ floppy.check.at|dt }}</span></td></tr>{% endif %}
+    <tr><th>Posláno</th><td>{{ floppy.sent }}</td></tr>
+    <tr><th>Čeká na zápis</th><td>{{ floppy.waiting }}</td></tr>
+    <tr><th>Odmítnuto</th><td>{% if floppy.rejected %}<span class="bad">{{ floppy.rejected }}</span>{% else %}0{% endif %}</td></tr>
+    {% if floppy.configured %}<tr><th>Starší, jen v Traktu</th><td>{{ floppy.backlog }}</td></tr>{% endif %}
+    <tr><th>Režim</th><td>{% if cfg.dry_run %}<span class="warn">zkušební, nic se nezapisuje</span>{% else %}ostrý{% endif %}</td></tr>
+  </table>
+  {% if floppy.configured %}
+  <div class="row" style="margin-top:12px">
+    <form class="inline" method="post" action="/floppy/check"><button>Ověřit spojení</button></form>
+    {% if floppy.enabled %}<form class="inline" method="post" action="/floppy/push"><button class="primary">Zapsat čekající</button></form>{% endif %}
+  </div>
+  {% if floppy.backlog %}
+  <h2 style="margin-top:18px">Doposlat starší zhlédnutí</h2>
+  <p class="muted small">{{ floppy.backlog }} zhlédnutí je zapsaných jen v Traktu (z doby před zapnutím Floppy).
+  Když jsi do Floppy už importoval historii z Traktu, tohle nedělej, byla by tam dvakrát.</p>
+  <form method="post" action="/floppy/backfill" class="row">
+    <div><label>Jen za posledních (dní, prázdné = vše)</label><input name="since_days" type="number" min="1" style="width:110px"></div>
+    <div><button>Doposlat do Floppy</button></div>
+  </form>
+  {% endif %}
+  {% endif %}
+</div>
+<div class="card">
+  <h2>Nastavení</h2>
+  {% if not floppy.configured %}
+  <p class="small">1. Ve Floppy otevři <strong>Settings → Integrations → App tokens</strong>, vytvoř token (stačí výchozí sada oprávnění pro sledování, musí mít <code>scrobble:write</code>).<br>
+  2. Do prostředí kontejneru dej <code>FLOPPY_URL</code> (např. <code>http://192.168.1.10:8000</code>) a <code>FLOPPY_TOKEN</code>, a restartuj ho.</p>
+  {% endif %}
+  <form method="post" action="/floppy/settings">
+    <label><input type="checkbox" name="enabled" {{ 'checked' if cfg.floppy.get('enabled', true) }}> Zapisovat do Floppy</label>
+    <label>Adresa (přepíše ji proměnná FLOPPY_URL)</label><input name="url" value="{{ cfg.floppy.get('url') or '' }}" placeholder="http://192.168.1.10:8000" style="width:100%">
+    <label>Jak zapisovat</label>
+    <select name="mode">
+      <option value="play" {{ 'selected' if floppy.mode == 'play' }}>jako přehrání (opakované zhlédnutí se zapíše znovu)</option>
+      <option value="mark" {{ 'selected' if floppy.mode == 'mark' }}>jen označit jako viděné (už viděné se nemění)</option>
+    </select>
+    <label>Neposílat ze služeb, které Floppy sbírá sám</label>
+    <div class="row small">
+    {% for n in services %}<label style="margin:0"><input type="checkbox" name="skip_{{ n }}" {{ 'checked' if n in floppy.skip_services }}> {{ labels.get(n, n) }}</label>{% endfor %}
+    </div>
+    <p class="muted small">Typicky Plex, když máš ve Floppy zapnutou jeho integraci.</p>
+    <label><input type="checkbox" name="verify_ssl" {{ 'checked' if floppy.verify_ssl }}> Ověřovat HTTPS certifikát</label>
+    <p><button class="primary">Uložit</button></p>
+  </form>
+</div>
+</div>
+{% if rejected %}
+<div class="card">
+  <h2>Odmítnuté Floppy</h2>
+  <p class="muted small">Floppy tyhle záznamy nepřijal (typicky neznámé ID nebo nejednoznačné číslování dílů). Zkontroluj spárování a pošli znovu.</p>
+  <table>
+    <tr><th>Zhlédnutí</th><th>Kdy</th><th>Odpověď Floppy</th><th></th></tr>
+    {% for e in rejected %}
+    <tr><td><a href="/events/{{ e.id }}">{{ what(e) }}</a></td><td class="small">{{ e.watched_at|dt }}</td><td class="small bad">{{ e.floppy_note }}</td>
+      <td>{% include "_event_actions.html" %}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

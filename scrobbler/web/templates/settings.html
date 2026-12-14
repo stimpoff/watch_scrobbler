@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Nastavení</h1>
+<form method="post" action="/settings">
+<div class="grid g2">
+  <div class="card">
+    <h2>Chování</h2>
+    <label>Práh dokoukání (%)</label><input name="watched_threshold" type="number" step="1" min="1" max="100" value="{{ '%.0f' % cfg.watched_threshold }}">
+    <label><input type="checkbox" name="accept_unknown_progress" {{ 'checked' if cfg.accept_unknown_progress }}> Když služba průběh neřekne, brát jako dokoukané</label>
+    <label>Při prvním běhu služby importovat zhlédnutí za posledních (dní)</label><input name="import_since_days" type="number" min="0" value="{{ cfg.import_since_days }}">
+    <label><input type="checkbox" name="dry_run" {{ 'checked' if cfg.dry_run }}> Zkušební režim (nic nezapisovat do Traktu ani do Floppy)</label>
+    <h2 style="margin-top:18px">Čas a jazyk</h2>
+    <div class="row">
+      <div><label>Noční kontrola</label><input name="nightly_at" value="{{ cfg.nightly_at }}" pattern="\d{1,2}:\d{2}" style="width:90px"></div>
+      <div><label>Časové pásmo</label><input name="timezone" value="{{ cfg.timezone }}"></div>
+      <div><label>Jazyk TMDB</label><input name="language" value="{{ cfg.language }}" style="width:90px"></div>
+      <div><label>Region</label><input name="region" value="{{ cfg.region }}" style="width:70px"></div>
+    </div>
+    <label>Adresa Plex serveru (přepíše ji proměnná PLEX_URL)</label><input name="plex_url" value="{{ cfg.plex_url or '' }}" placeholder="http://192.168.1.10:32400" style="width:100%">
+  </div>
+  <div class="card">
+    <h2>Služby</h2>
+    <table>
+      <tr><th>Služba</th><th>Zapnuto</th><th>Interval (min)</th></tr>
+      {% for name, opts in services.items() %}
+      <tr><td>{{ labels.get(name, name) }}</td>
+        <td><input type="checkbox" name="svc_{{ name }}_enabled" {{ 'checked' if opts.get('enabled') }}></td>
+        <td>{% if name != 'ha' %}<input name="svc_{{ name }}_interval" type="number" min="0" value="{{ opts.get('interval_minutes', 0) }}" style="width:80px">{% else %}<span class="muted small">podle webhooku</span>{% endif %}</td></tr>
+      {% endfor %}
+    </table>
+    <p class="muted small">Interval 0 = jen noční běh a podnět z Home Assistantu. Další volby služeb (např. <code>pages</code> u Netflixu,
+    <code>account_id</code> u Plexu, <code>sync_delay_seconds</code> u HA) se nastavují přímo v <code>config.yaml</code> a zůstanou zachované.</p>
+  </div>
+</div>
+<div class="card">
+  <h2>Mapování aplikací z Home Assistantu</h2>
+  <p class="muted small">Klíč je <code>app_id</code> nebo <code>app_name</code> z entity media_player, hodnota je služba (netflix, hbomax, plex, oneplay, primaplus).
+  Aplikace bez mapování se zapisují přímo z údajů, které pošle HA.</p>
+  <textarea name="ha_app_map" rows="12">{{ app_map }}</textarea>
+</div>
+<p><button class="primary">Uložit nastavení</button> <span class="muted small">Ukládá se do <code>{{ config_path }}</code>.</span></p>
+</form>
+
+<div class="card">
+  <h2>Proměnné prostředí</h2>
+  <p class="muted small">Tajné hodnoty se z rozhraní neměňují. Nastav je v Dockeru (Unraid šablona / docker-compose) nebo v souboru <code>.env</code>.</p>
+  <table>
+    {% for e in env %}
+    <tr><td><code>{{ e.name }}</code></td><td>{% if e.set %}<span class="ok">nastaveno</span>{% if e.value %} <span class="muted small">{{ e.value }}</span>{% endif %}{% else %}<span class="warn">chybí</span>{% endif %}</td><td class="muted small">{{ e.why }}</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+{% if auth.get('running') %}<meta http-equiv="refresh" content="4">{% endif %}
+<h1>Trakt</h1>
+<div class="grid g2">
+<div class="card">
+  <h2>Stav</h2>
+  <table>
+    <tr><th>Aplikace (client id/secret)</th><td>{% if trakt.configured %}<span class="ok">nastaveno</span>{% else %}<span class="warn">chybí v prostředí</span>{% endif %}</td></tr>
+    <tr><th>Přihlášení</th><td>{% if trakt.logged_in %}<span class="ok">ano</span>{% if trakt.username %}, uživatel <a target="_blank" href="https://trakt.tv/users/{{ trakt.username }}/history">{{ trakt.username }}</a>{% endif %}{% else %}<span class="warn">ne</span>{% endif %}</td></tr>
+    {% if trakt.logged_in %}<tr><th>Token platí do</th><td>{{ trakt.expires_at|dt }} <span class="muted">({{ trakt.expires_in_days }} dní; den před koncem se sám obnoví)</span></td></tr>{% endif %}
+    <tr><th>Čeká na zápis</th><td>{{ matched }}</td></tr>
+    <tr><th>Režim</th><td>{% if cfg.dry_run %}<span class="warn">zkušební, nic se nezapisuje</span>{% else %}ostrý{% endif %}</td></tr>
+  </table>
+  <div class="row" style="margin-top:12px">
+    <form class="inline" method="post" action="/trakt/login"><button class="primary">{{ 'Přihlásit znovu' if trakt.logged_in else 'Přihlásit do Traktu' }}</button></form>
+    {% if trakt.logged_in %}
+    <form class="inline" method="post" action="/trakt/check"><button>Ověřit spojení</button></form>
+    <form class="inline" method="post" action="/review/push"><button>Zapsat čekající</button></form>
+    <form class="inline" method="post" action="/trakt/logout"><button>Odhlásit</button></form>
+    {% endif %}
+  </div>
+</div>
+<div class="card">
+  <h2>Přihlášení kódem</h2>
+  {% if auth.get('messages') %}
+    {% for m in auth.messages %}
+      {% if 'zadej kód' in m %}
+        {% set parts = m.split('zadej kód: ') %}
+        <p>Otevři <a target="_blank" href="https://trakt.tv/activate">trakt.tv/activate</a> a zadej kód:</p>
+        <p class="code-box">{{ parts[1] }}</p>
+      {% else %}<p>{{ m }}</p>{% endif %}
+    {% endfor %}
+    {% if auth.get('running') %}<p class="muted small"><span class="spin">⟳</span> čekám na potvrzení…</p>{% endif %}
+    {% if auth.get('result') and auth.result != 'ok' %}<p class="bad">{{ auth.result }}</p>{% endif %}
+  {% else %}
+    <p class="muted">Po kliknutí na „Přihlásit do Traktu“ se tu objeví kód, který zadáš na trakt.tv/activate. Token se uloží do databáze a sám se obnovuje.</p>
+    <p class="muted small">Aplikaci si založíš na <a target="_blank" href="https://trakt.tv/oauth/applications">trakt.tv/oauth/applications</a>
+    (Redirect URI: <code>urn:ietf:wg:oauth:2.0:oob</code>), client id a secret patří do proměnných prostředí.</p>
+  {% endif %}
+</div>
+</div>
+{% endblock %}
