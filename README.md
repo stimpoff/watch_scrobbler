@@ -126,7 +126,7 @@ zkontroluješ výsledek a až to sedí, režim vypneš.
 
 Obraz vychází z oficiálního obrazu Playwrightu (Chromium je uvnitř). Staví ho
 [GitHub Actions](.github/workflows/docker.yml) při každém pushi na `master` a nahrávají ho do
-GitHub Container Registry jako `ghcr.io/<účet>/watch-scrobbler` se dvěma tagy:
+GitHub Container Registry jako `ghcr.io/stimpoff/watch-scrobbler` se dvěma tagy:
 
 - `latest`: vždy poslední `master`, ten používá Unraid,
 - `sha-xxxxxxx`: konkrétní commit, kdyby bylo potřeba vrátit se ke starší verzi.
@@ -149,7 +149,7 @@ docker compose up -d --build
 
    ```bash
    cd ~/GIT/watch_scrobbler
-   git remote add origin https://github.com/<účet>/watch_scrobbler.git
+   git remote add origin https://github.com/stimpoff/watch_scrobbler.git
    git push -u origin master
    ```
 
@@ -159,18 +159,18 @@ docker compose up -d --build
    jen v šabloně na Unraidu a v appdata), takže veřejný obraz je nejjednodušší.
 
    Pokud chceš obraz nechat soukromý, vytvoř na GitHubu *Personal access token (classic)* s právem
-   `read:packages` a na Unraidu se jednou přihlas: `docker login ghcr.io -u <účet>` (heslo = token).
+   `read:packages` a na Unraidu se jednou přihlas: `docker login ghcr.io -u stimpoff` (heslo = token).
 
 ### Unraid
 
-V repu je šablona [unraid/watch-scrobbler.xml](unraid/watch-scrobbler.xml). Před prvním pushem
-v ní nahraď `tvuj-ucet` svým GitHub účtem (malými písmeny).
+V repu je šablona [unraid/watch-scrobbler.xml](unraid/watch-scrobbler.xml) s obrazem
+`ghcr.io/stimpoff/watch-scrobbler:latest`.
 
 1. **Šablona** (na Unraidu, přes `ssh root@tower` nebo terminál v GUI). U veřejného repa:
 
    ```bash
    wget -O /boot/config/plugins/dockerMan/templates-user/my-watch-scrobbler.xml \
-     https://raw.githubusercontent.com/<účet>/watch_scrobbler/master/unraid/watch-scrobbler.xml
+     https://raw.githubusercontent.com/stimpoff/watch_scrobbler/master/unraid/watch-scrobbler.xml
    mkdir -p /mnt/user/appdata/watch-scrobbler/state
    ```
 
@@ -191,7 +191,7 @@ v ní nahraď `tvuj-ucet` svým GitHub účtem (malými písmeny).
    `/mnt/user/appdata/watch-scrobbler` → `/data` a `--shm-size=1g` (Chromium potřebuje víc sdílené paměti).
 
    Kontejner, který už běží z lokálně sestaveného obrazu, stačí přepnout: **Edit** → pole
-   **Repository** na `ghcr.io/<účet>/watch-scrobbler:latest` → **Apply**. Data v appdata zůstanou.
+   **Repository** na `ghcr.io/stimpoff/watch-scrobbler:latest` → **Apply**. Data v appdata zůstanou.
 
 4. Otevři `http://tower:8765`, na stránce **Služby** nahraj cookies služeb, přihlas se do Traktu
    (**Trakt → Přihlásit do Traktu**) a začni ve

@@ -1,23 +1,22 @@
 <?xml version="1.0"?>
 <!-- Unraid šablona pro watch_scrobbler.
      Obraz staví GitHub Actions při každém pushi na master a nahrává ho do ghcr.io.
-     „tvuj-ucet“ nahraď svým GitHub účtem (malými písmeny) v Repository, Registry a TemplateURL.
      Instalace: soubor ulož do /boot/config/plugins/dockerMan/templates-user/my-watch-scrobbler.xml
      a v Docker → Add Container vyber šablonu „watch-scrobbler“. Aktualizace: Docker → Check for Updates → Update. -->
 <Container version="2">
   <Name>watch-scrobbler</Name>
-  <Repository>ghcr.io/tvuj-ucet/watch-scrobbler:latest</Repository>
-  <Registry>https://github.com/tvuj-ucet/watch_scrobbler/pkgs/container/watch-scrobbler</Registry>
+  <Repository>ghcr.io/stimpoff/watch-scrobbler:latest</Repository>
+  <Registry>https://github.com/users/stimpoff/packages/container/package/watch-scrobbler</Registry>
   <Network>bridge</Network>
   <MyIP/>
   <Shell>bash</Shell>
   <Privileged>false</Privileged>
   <Support/>
-  <Project>https://github.com/tvuj-ucet/watch_scrobbler</Project>
+  <Project>https://github.com/stimpoff/watch_scrobbler</Project>
   <Overview>Vlastní scrobbler: čte historii sledování z Netflixu, HBO Max, Plexu a Apple TV+ (a zprávy z Home Assistantu), páruje přes TMDB a zapisuje do Traktu nebo Floppy. Webové rozhraní na portu 8765. Obraz se staví automaticky na GitHubu (ghcr.io), aktualizuje se tlačítkem Update.</Overview>
   <Category>MediaApp:Video Tools:</Category>
   <WebUI>http://[IP]:[PORT:8765]/</WebUI>
-  <TemplateURL>https://raw.githubusercontent.com/tvuj-ucet/watch_scrobbler/master/unraid/watch-scrobbler.xml</TemplateURL>
+  <TemplateURL>https://raw.githubusercontent.com/stimpoff/watch_scrobbler/master/unraid/watch-scrobbler.xml</TemplateURL>
   <Icon/>
   <ExtraParams>--shm-size=1g</ExtraParams>
   <PostArgs/>
