@@ -14,6 +14,7 @@ Součástí je webové rozhraní s přehledem, frontou ke kontrole, stavem služ
 | Plex | `/status/sessions/history/all` vlastního serveru | hotovo |
 | Oneplay | „Pokračovat ve sledování“ | adaptér chybí |
 | Prima+ | „Pokračovat ve sledování“ | adaptér chybí |
+| Apple TV+ | „Pokračovat ve sledování“ (Up Next) z tv.apple.com | hotovo, neověřeno |
 | Apple TV (ostatní aplikace) | webhook z Home Assistantu | základ hotový |
 
 Podrobnější technický kontext je v [CONTEXT.md](CONTEXT.md), popis rozhraní v [docs/web-ui.md](docs/web-ui.md)
@@ -55,13 +56,19 @@ python -m scrobbler serve       # http://localhost:8765
 
 ### 3. Přihlášení ke službám
 
-Netflix a HBO Max se čtou přes prohlížeč s uloženým přihlášením. Přihlásit se jde jen na počítači
+Netflix, HBO Max a Apple TV+ se čtou přes prohlížeč s uloženým přihlášením. Přihlásit se jde jen na počítači
 s obrazovkou, takže to uděláš jednou na Macu:
 
 ```bash
 python -m scrobbler login netflix   # otevře Chromium, přihlas se, vyber profil, Enter
 python -m scrobbler login hbomax
+python -m scrobbler login appletv   # tv.apple.com: vpravo nahoře Přihlásit se, Apple ID (+ 2FA), Enter
 ```
+
+Apple TV+ nemá veřejné API ani historii sledování. Adaptér čte jen řadu „Pokračovat ve sledování“
+(Up Next) na tv.apple.com a dokoukané odvozuje ze změn mezi běhy (průběh nad prahem, dlaždice zmizela,
+objevil se další díl). Zachytí tedy jen to, co sleduješ od zapnutí adaptéru, starší historii ne.
+Země v adrese se nastaví volbou `storefront` (výchozí `cz`).
 
 Uloží se `data/state/<služba>.json` (cookies a localStorage). Zkopíruj je do datové složky na serveru,
 na Unraidu do `/mnt/user/appdata/watch-scrobbler/state/`. Po každém běhu se stav znovu uloží, takže se
@@ -156,7 +163,7 @@ ukazuje, které jsou vyplněné.
 
 Co se pak děje:
 
-* **Aplikace, pro kterou máme adaptér** (Netflix, HBO Max, Plex): podle `ha_app_map` se pozná služba a po
+* **Aplikace, pro kterou máme adaptér** (Netflix, HBO Max, Plex, aplikace TV pro Apple TV+): podle `ha_app_map` se pozná služba a po
   `sync_delay_seconds` (výchozí 90 s, aby služba stihla zapsat historii) se spustí synchronizace jen té služby.
 * **Ostatní aplikace**: zhlédnutí se zapíše přímo z atributů `media_player` (název, seriál, řada, díl,
   pozice / délka). Když je průběh nad prahem, spáruje se a pošle do Traktu.
@@ -245,7 +252,7 @@ scrobbler/
   floppy.py            klient Floppy (scrobble API)
   heuristics.py        průběh, čísla dílů, rozdíl snímků „Pokračovat ve sledování“
   browser.py           Playwright: uložené přihlášení, zachytávání odpovědí
-  adapters/            netflix, hbomax, plex, continue_watching (základ pro Oneplay a Prima+)
+  adapters/            netflix, hbomax, plex, appletv, continue_watching (základ pro Apple TV+, Oneplay a Prima+)
   web/                 šablony a styl rozhraní
 docs/                  dokumentace rozhraní a architektury
 tests/                 testy (pytest tests/)
@@ -257,5 +264,6 @@ unraid/                šablona pro Unraid a skript na sestavení obrazu
 
 * adaptéry `oneplay.py` a `primaplus.py` (na `ContinueWatchingAdapter`, viz CONTEXT.md),
 * testy parserů na uložených odpovědích z `discover`,
-* ověřit HBO Max a HA automatizaci na skutečných datech,
+* ověřit HBO Max, Apple TV+ a HA automatizaci na skutečných datech (u Apple TV+ hlavně tvar odpovědí
+  `/api/uts/...` a název řady Up Next, viz `discover appletv`),
 * ověřit zápis do Floppy proti skutečné instanci (zatím testováno proti falešnému serveru podle jeho API).

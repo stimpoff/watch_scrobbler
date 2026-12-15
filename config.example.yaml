@@ -29,6 +29,11 @@ services:
     enabled: true              # adaptér zatím chybí, v rozhraní je „neimplementováno“
   primaplus:
     enabled: true              # adaptér zatím chybí
+  appletv:
+    enabled: true              # Apple TV+: jen řada „Pokračovat ve sledování“ z tv.apple.com
+    interval_minutes: 0
+    storefront: cz             # země v adrese tv.apple.com/<storefront>
+    # disappear_threshold: 60  # zmizelá dlaždice s aspoň tolika % = dokoukáno
   ha:
     enabled: true
     sync_delay_seconds: 90     # po konci přehrávání počkat, než služba zapíše historii
@@ -47,3 +52,4 @@ ha_app_map:
   com.netflix.Netflix: netflix
   com.wbd.stream: hbomax
   com.plexapp.plex: plex
+  com.apple.TVWatchList: appletv

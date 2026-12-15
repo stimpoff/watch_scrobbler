@@ -16,6 +16,7 @@ Princip: obsah se nerozpoznává, čte se historie / „Pokračovat ve sledován
 | Plex | `/status/sessions/history/all` na vlastním serveru, TMDB z GUID | adaptér hotový |
 | Oneplay | API `http.cms.jyxo.cz/api/v1.xx/`, odpovědi chodí přes websocket `wss://ws.cms.jyxo.cz`; řada rozkoukaných = CarouselBlock s template `myListPortraitContinueWatching` (z Kodi doplňku waladir/plugin.video.oneplay) | rozpracováno |
 | Prima+ | JSON-RPC `gateway-api.prod.iprima.cz/json-rpc/`, položky `type: movie/episode`, `additionals.seasonNumber/episodeNumber` (z waladir/plugin.video.primaplus); endpoint rozkoukaných neznámý → discovery | rozpracováno |
+| Apple TV+ | web tv.apple.com, interní API `/api/uts/v3/...`; řada Up Next se hledá obecně (shelf s `items`, id/název „up next“ / „pokračovat“), položky Movie/Episode/Show (`showTitle`, `seasonNumber`, `episodeNumber`, `showId`). Přihlášení je jen dialog, odhlášení se pozná podle chybějících cookies (`media-user-token`, `myacinfo`) | adaptér hotový, neověřený |
 | Apple TV (ostatní aplikace) | webhook z HA (`media_player` atributy) | rozpracováno |
 
 ## Klíčová rozhodnutí
@@ -27,7 +28,7 @@ Princip: obsah se nerozpoznává, čte se historie / „Pokračovat ve sledován
 
 ## Hotové soubory
 `scrobbler/models.py, config.py, store.py, tmdb.py, trakt.py, heuristics.py, browser.py,
-adapters/base.py, netflix.py, hbomax.py, plex.py, continue_watching.py`
+adapters/base.py, netflix.py, hbomax.py, plex.py, continue_watching.py, appletv.py`
 
 ## Zbývá
 1. `adapters/oneplay.py`, `adapters/primaplus.py` (na `ContinueWatchingAdapter`)

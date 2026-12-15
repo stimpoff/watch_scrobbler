@@ -81,6 +81,7 @@ DEFAULT_SERVICES: dict[str, dict[str, Any]] = {
     "hbomax": {"enabled": True, "interval_minutes": 0},
     "oneplay": {"enabled": True, "interval_minutes": 0},
     "primaplus": {"enabled": True, "interval_minutes": 0},
+    "appletv": {"enabled": True, "interval_minutes": 0, "storefront": "cz"},
     "plex": {"enabled": True, "interval_minutes": 15},
     "ha": {"enabled": True},
 }
@@ -91,11 +92,14 @@ DEFAULT_HA_APP_MAP: dict[str, str] = {
     "com.wbd.stream": "hbomax",
     "com.hbo.hbonow": "hbomax",
     "com.plexapp.plex": "plex",
+    "com.apple.TVWatchList": "appletv",   # aplikace TV (Apple TV+ i půjčovna iTunes)
     # podle názvu aplikace (app_name), pro jistotu
     "Netflix": "netflix",
     "HBO Max": "hbomax",
     "Max": "hbomax",
     "Plex": "plex",
+    "TV": "appletv",
+    "Apple TV": "appletv",
     "Oneplay": "oneplay",
     "prima+": "primaplus",
     "Prima+": "primaplus",

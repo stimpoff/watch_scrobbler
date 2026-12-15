@@ -13,7 +13,7 @@
   <Privileged>false</Privileged>
   <Support/>
   <Project/>
-  <Overview>Vlastní scrobbler: čte historii sledování z Netflixu, HBO Max a Plexu (a zprávy z Home Assistantu), páruje přes TMDB a zapisuje do Traktu nebo Floppy. Webové rozhraní na portu 8765. Obraz je sestavený lokálně, stav aktualizace proto ukazuje „not available“, to je v pořádku.</Overview>
+  <Overview>Vlastní scrobbler: čte historii sledování z Netflixu, HBO Max, Plexu a Apple TV+ (a zprávy z Home Assistantu), páruje přes TMDB a zapisuje do Traktu nebo Floppy. Webové rozhraní na portu 8765. Obraz je sestavený lokálně, stav aktualizace proto ukazuje „not available“, to je v pořádku.</Overview>
   <Category>MediaApp:Video Tools:</Category>
   <WebUI>http://[IP]:[PORT:8765]/</WebUI>
   <TemplateURL/>

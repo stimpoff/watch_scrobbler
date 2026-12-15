@@ -30,11 +30,12 @@ ADAPTERS: dict[str, tuple[str, str]] = {
     "plex": ("scrobbler.adapters.plex", "PlexAdapter"),
     "oneplay": ("scrobbler.adapters.oneplay", "OneplayAdapter"),
     "primaplus": ("scrobbler.adapters.primaplus", "PrimaPlusAdapter"),
+    "appletv": ("scrobbler.adapters.appletv", "AppleTvAdapter"),
 }
 
 SERVICE_LABELS = {
     "netflix": "Netflix", "hbomax": "HBO Max", "plex": "Plex", "oneplay": "Oneplay",
-    "primaplus": "Prima+", "ha": "Home Assistant (Apple TV)",
+    "primaplus": "Prima+", "appletv": "Apple TV+", "ha": "Home Assistant (Apple TV)",
 }
 
 RUNS_KEY = "runs"

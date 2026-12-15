@@ -31,7 +31,7 @@ Chyba jedné služby neshodí ostatní; výsledek každého běhu se uloží do 
 
 ## Služby bez historie
 
-Oneplay a Prima+ ukazují jen řadu „Pokračovat ve sledování“. `ContinueWatchingAdapter` si při každém běhu
+Apple TV+, Oneplay a Prima+ ukazují jen řadu „Pokračovat ve sledování“. `ContinueWatchingAdapter` si při každém běhu
 uloží snímek té řady (tabulka `snapshots`) a z rozdílu proti minulému odvodí dokoukané:
 
 * průběh dlaždice ≥ práh,
