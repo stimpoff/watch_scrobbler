@@ -2,6 +2,7 @@
 {% from "_macros.html" import progress %}
 {% block content %}
 <h1>Služby</h1>
+{% if remote.active %}<div class="banner">Na serveru je otevřené přihlašovací okno ({{ labels.get(remote.service, remote.service) }}). <a href="/login">Pokračovat</a></div>{% endif %}
 {% for s in services %}
 <div class="card">
   <div class="row" style="justify-content:space-between">
@@ -28,9 +29,26 @@
         <strong>Přihlášení:</strong>
         {% if s.state.get('login_required') %}<span class="bad">vypršelo</span>{% elif s.login.present %}<span class="ok">uloženo {{ s.login.saved_at|dt }}</span>{% else %}<span class="warn">chybí</span>{% endif %}
         {% if s.login.expires %}<br><span class="muted">Cookies orientačně platí do {{ s.login.expires|dt('%d.%m.%Y') }}.</span>{% endif %}
-        <p class="muted">Přihlášení se dělá na Macu (je potřeba viditelný prohlížeč):<br>
-        <code>python -m scrobbler login {{ s.name }}</code><br>
-        a soubor <code>data/state/{{ s.name }}.json</code> se zkopíruje do datové složky na serveru.</p>
+        {% if s.state.get('login_source') %}<br><span class="muted">Naposledy nahráno {{ 'z cookies' if s.state.login_source == 'cookies' else 'přes prohlížeč na serveru' }} {{ s.state.get('login_updated_at')|dt }}.</span>{% endif %}
+        <details style="margin-top:8px"><summary>Nahrát cookies z prohlížeče</summary>
+          <form method="post" action="/services/{{ s.name }}/cookies" enctype="multipart/form-data" style="margin-top:6px">
+            <input type="file" name="file" accept=".txt,.json,text/plain,application/json">
+            <label>nebo vlož obsah souboru</label>
+            <textarea name="text" rows="3" placeholder="cookies.txt nebo JSON"></textarea>
+            <div class="row" style="margin-top:6px"><button class="primary">Nahrát</button>
+              <span class="muted">použijí se jen cookies pro {{ domains.get(s.name, ())|join(', ') }}</span></div>
+          </form>
+          <p class="muted">V běžném prohlížeči se přihlas do služby (u Netflixu a HBO Max vyber i profil), na její stránce
+          vyexportuj cookies rozšířením <em>Get cookies.txt LOCALLY</em> (Chrome, Edge) nebo <em>cookies.txt</em> (Firefox),
+          případně <em>Cookie-Editor</em> → Export → JSON, a soubor sem nahraj. Podrobně v README, sekce Přihlášení ke službám.</p>
+        </details>
+        <details><summary>Přihlásit se v prohlížeči na serveru</summary>
+          <p class="muted">Otevře Chromium přímo v kontejneru a ukáže ho tady; přihlásíš se jako obvykle a uložíš.
+          Zkušební: služby někdy prohlížeč bez okna poznají a přihlášení odmítnou, pak použij cookies.</p>
+          <form method="post" action="/services/{{ s.name }}/login/start"><button>Otevřít přihlašovací stránku</button>
+          {% if remote.active %}<span class="warn small">(zavře rozpracované okno {{ labels.get(remote.service, remote.service) }})</span>{% endif %}</form>
+        </details>
+        <p class="muted small" style="margin-top:8px">Na počítači s Pythonem jde i <code>python -m scrobbler login {{ s.name }}</code>.</p>
       {% elif s.name == 'plex' %}
         <strong>Přístup:</strong> {% if s.login.plex %}<span class="ok">PLEX_URL a PLEX_TOKEN nastaveny</span>{% else %}<span class="warn">chybí PLEX_URL nebo PLEX_TOKEN</span>{% endif %}
       {% elif s.name == 'ha' %}

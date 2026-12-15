@@ -17,15 +17,17 @@ from typing import Any, Optional
 from zoneinfo import ZoneInfo
 
 import yaml
-from fastapi import Depends, FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
+from fastapi import Body, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .config import Config, EDITABLE_KEYS, load_config, save_config
+from .cookies import SERVICE_DOMAINS, CookieImportError, import_cookies
 from .models import WatchItem, utcnow
 from .pipeline import ADAPTERS, SERVICE_LABELS, Pipeline, adapter_class
+from .remote_login import RemoteLogin
 from .store import Store
 from .trakt import TOKEN_KEY
 
@@ -54,6 +56,7 @@ class App:
         self.started_at = utcnow()
         self.tasks: set[asyncio.Task[Any]] = set()
         self.trakt_auth: dict[str, Any] = {}
+        self.remote = RemoteLogin()
 
     def reload(self) -> None:
         self.cfg = load_config(self.config_path)
@@ -110,6 +113,7 @@ def create_app(config_path: Optional[str] = None, start_scheduler: bool = True) 
         yield
         if task:
             task.cancel()
+        await state.remote.close()
         await state.pipeline.close()
         state.store.close()
 
@@ -302,7 +306,8 @@ def create_app(config_path: Optional[str] = None, start_scheduler: bool = True) 
         snapshots = {}
         for name in ADAPTERS:
             snapshots[name] = state.store.snapshot_items(name)
-        return render(request, "services.html", services=services_overview(), snapshots=snapshots)
+        return render(request, "services.html", services=services_overview(), snapshots=snapshots,
+                      domains=SERVICE_DOMAINS, remote=state.remote.info())
 
     @app.post("/services/all/sync", dependencies=[Depends(ui_auth)])
     async def ui_sync_all():
@@ -333,6 +338,102 @@ def create_app(config_path: Optional[str] = None, start_scheduler: bool = True) 
     def ui_reset_snapshots(name: str):
         state.store._exec("DELETE FROM snapshots WHERE service=?", (name,))
         return back("/services", f"Snímek rozkoukaných pro {SERVICE_LABELS.get(name, name)} smazán.")
+
+    # ------------------------------------------------------------ přihlášení ke službám
+    def browser_service(name: str) -> Any:
+        cls = adapter_class(name) if name in ADAPTERS else None
+        if cls is None or not cls.uses_browser:
+            raise HTTPException(404, "Služba nepoužívá přihlášení v prohlížeči")
+        return cls
+
+    def login_done(name: str, how: str) -> None:
+        state.pipeline._set_service_state(name, login_required=False, login_source=how,
+                                          login_updated_at=utcnow().isoformat())
+
+    @app.post("/services/{name}/cookies", dependencies=[Depends(ui_auth)])
+    async def ui_import_cookies(name: str, file: Optional[UploadFile] = File(None), text: str = Form("")):
+        browser_service(name)
+        raw = text
+        if file is not None and file.filename:
+            data = await file.read(5_000_000)
+            raw = data.decode("utf-8", "replace")
+        if not raw.strip():
+            return back("/services", "Vyber soubor s cookies, nebo je vlož do textového pole.")
+        try:
+            res = import_cookies(state.cfg.state_dir, name, raw)
+        except CookieImportError as exc:
+            return back("/services", f"{SERVICE_LABELS[name]}: cookies se nepodařilo načíst: {exc}")
+        login_done(name, "cookies")
+        extra = f" ({res['expired']} prošlých vynecháno)" if res["expired"] else ""
+        return back("/services", f"{SERVICE_LABELS[name]}: uloženo {res['cookies']} cookies{extra}. "
+                                 "Ověř to tlačítkem Synchronizovat.")
+
+    @app.post("/services/{name}/login/start", dependencies=[Depends(ui_auth)])
+    async def ui_remote_start(name: str):
+        cls = browser_service(name)
+        try:
+            await state.remote.start(name, cls.login_url, state.cfg.state_dir / f"{name}.json")
+        except Exception as exc:
+            log.exception("Vzdálené přihlášení")
+            return back("/services", f"Prohlížeč na serveru se nespustil: {exc}")
+        return RedirectResponse("/login", status_code=303)
+
+    @app.get("/login", response_class=HTMLResponse, dependencies=[Depends(ui_auth)])
+    def ui_remote_page(request: Request):
+        return render(request, "login.html", remote=state.remote.info())
+
+    @app.get("/login/screen.jpg", dependencies=[Depends(ui_auth)])
+    async def ui_remote_screen():
+        if not state.remote.active:
+            raise HTTPException(409, "Okno prohlížeče neběží")
+        try:
+            img = await state.remote.screenshot()
+        except Exception as exc:
+            raise HTTPException(409, str(exc))
+        return Response(img, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+    @app.post("/login/input", dependencies=[Depends(ui_auth)])
+    async def ui_remote_input(ev: dict[str, Any] = Body(...)):
+        r = state.remote
+        if not r.active:
+            raise HTTPException(409, "Okno prohlížeče neběží")
+        try:
+            kind = ev.get("type")
+            if kind == "click":
+                await r.click(float(ev["x"]), float(ev["y"]))
+            elif kind == "scroll":
+                await r.scroll(float(ev.get("dy", 0)))
+            elif kind == "text":
+                await r.type(str(ev.get("text", "")))
+            elif kind == "key":
+                await r.key(str(ev.get("key", "")))
+            elif kind == "goto":
+                await r.goto(str(ev.get("url", "")))
+            elif kind == "back":
+                await r.back()
+            else:
+                raise HTTPException(400, "neznámá akce")
+        except HTTPException:
+            raise
+        except Exception as exc:
+            return JSONResponse({"ok": False, "error": str(exc)}, status_code=200)
+        return {"ok": True, "url": r.info()["url"]}
+
+    @app.post("/login/save", dependencies=[Depends(ui_auth)])
+    async def ui_remote_save():
+        r = state.remote
+        if not r.active:
+            return back("/services", "Okno prohlížeče už neběží (zavírá se po 15 minutách nečinnosti).")
+        name = r.service
+        await r.save()
+        await r.close()
+        login_done(name, "web")
+        return back("/services", f"{SERVICE_LABELS[name]}: přihlášení uloženo. Ověř ho tlačítkem Synchronizovat.")
+
+    @app.post("/login/close", dependencies=[Depends(ui_auth)])
+    async def ui_remote_close():
+        await state.remote.close()
+        return back("/services", "Okno prohlížeče zavřeno, nic se neuložilo.")
 
     @app.get("/runs", response_class=HTMLResponse, dependencies=[Depends(ui_auth)])
     def runs_page(request: Request):

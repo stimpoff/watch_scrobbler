@@ -20,7 +20,7 @@ Princip: obsah se nerozpoznává, čte se historie / „Pokračovat ve sledován
 | Apple TV (ostatní aplikace) | webhook z HA (`media_player` atributy) | rozpracováno |
 
 ## Klíčová rozhodnutí
-- Přihlášení: jednorázově `python -m scrobbler login <služba>` na Macu (viditelný prohlížeč), uloží Playwright storage state do `data/state/<služba>.json`, ten se zkopíruje na Unraid. Po každém běhu se stav znovu uloží.
+- Přihlášení: Playwright storage state v `data/state/<služba>.json`. Vzniká ve webu na stránce Služby, buď nahráním cookies z běžného prohlížeče (`cookies.py`: cookies.txt / JSON / storage state, filtr domén služby), nebo přes Chromium v kontejneru ovládané ze stránky `/login` (`remote_login.py`, zkušební). Případně `python -m scrobbler login <služba>` lokálně. Po každém běhu se stav znovu uloží.
 - Služby bez historie: porovnání snímků „Pokračovat ve sledování“ (průběh ≥ 90 %, zmizení dlaždice s ≥ 60 %, objevení dalšího dílu).
 - Skoro reálný čas: HA hlásí konec přehrávání na Apple TV → webhook spustí sync jen té služby. Noční kontrola všech služeb ve 03:30.
 - Deduplikace: služba + id položky + den zhlédnutí. Nejisté párování jde do fronty `review`.

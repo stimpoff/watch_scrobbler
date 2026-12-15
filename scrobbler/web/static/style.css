@@ -49,3 +49,7 @@ code{font-family:ui-monospace,Menlo,monospace;font-size:13px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--muted)}
 .dot.ok{background:var(--ok)} .dot.bad{background:var(--bad)} .dot.warn{background:var(--warn)}
 .spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+.remote-screen{border:1px solid var(--line);border-radius:8px;overflow:hidden;outline:none;line-height:0;max-width:1280px}
+.remote-screen:focus{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 30%,transparent)}
+.remote-screen img{width:100%;height:auto;cursor:pointer;user-select:none;aspect-ratio:1280/800;background:var(--bg)}
+details summary{cursor:pointer}

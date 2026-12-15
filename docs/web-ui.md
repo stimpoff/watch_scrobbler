@@ -50,6 +50,10 @@ Pro každou službu poslední běh, chybu, počet záznamů, interval a stav př
 * **Synchronizovat** spustí kolo jen té služby,
 * **Discovery** uloží všechna JSON data, která stránka služby načte, do `data/discovery/<služba>/`.
   Hodí se, když služba změní API a parser přestane nacházet data.
+* **Nahrát cookies z prohlížeče** (Netflix, HBO Max, Apple TV+): soubor cookies.txt nebo JSON
+  vyexportovaný z běžného prohlížeče se převede na uložené přihlášení. Postup je v README.
+* **Přihlásit se v prohlížeči na serveru** otevře stránku `/login` s obrazovkou Chromia
+  v kontejneru; klikání a psaní se posílá do něj, **Uložit přihlášení** zapíše stav a okno zavře.
 
 U služeb na principu „Pokračovat ve sledování“ je rozbalovací seznam rozkoukaných podle posledního snímku
 a tlačítko **Smazat snímek** (příští běh začne načisto a nic se falešně „nedokouká“).

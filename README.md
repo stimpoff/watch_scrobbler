@@ -56,24 +56,54 @@ python -m scrobbler serve       # http://localhost:8765
 
 ### 3. Přihlášení ke službám
 
-Netflix, HBO Max a Apple TV+ se čtou přes prohlížeč s uloženým přihlášením. Přihlásit se jde jen na počítači
-s obrazovkou, takže to uděláš jednou na Macu:
+Netflix, HBO Max a Apple TV+ nemají veřejné API, čtou se přes prohlížeč s uloženým přihlášením
+(`data/state/<služba>.json`, cookies a localStorage). Na Macu kvůli tomu nemusíš nic instalovat:
+přihlášení se nahraje ve webovém rozhraní na stránce **Služby**, a to dvěma způsoby.
+
+**A) Nahrát cookies z běžného prohlížeče** (doporučené)
+
+1. Nainstaluj si rozšíření na export cookies:
+   * Chrome, Edge, Brave, Arc: **Get cookies.txt LOCALLY** (exportuje jen do souboru, nikam neposílá),
+   * Firefox: **cookies.txt**,
+   * Safari nic takového nemá, použij jeden z prohlížečů výše,
+   * případně **Cookie-Editor** (Chrome i Firefox) → *Export* → *JSON*.
+2. Přihlas se do služby a otevři její stránku:
+   * Netflix: `https://www.netflix.com/browse`, vyber svůj profil,
+   * HBO Max: `https://play.hbomax.com`, vyber svůj profil,
+   * Apple TV+: `https://tv.apple.com`, vpravo nahoře **Přihlásit se** (Apple ID + 2FA).
+3. Na té záložce klikni na rozšíření a dej **Export** (cookies.txt) nebo **Export → JSON**.
+4. Ve scrobbleru otevři **Služby**, u služby rozbal **Nahrát cookies z prohlížeče**, vyber soubor
+   (nebo vlož jeho obsah do pole) a dej **Nahrát**.
+5. Ověř to tlačítkem **Synchronizovat** (výsledek je v **Bězích**).
+
+Rozhraní si ze souboru vezme jen cookies domén dané služby (netflix.com; hbomax.com a max.com;
+apple.com), prošlé vynechá a předchozí přihlášení nechá vedle jako `<služba>.json.bak`. Přijímá
+cookies.txt (Netscape), JSON z Cookie-Editoru/EditThisCookie i Playwright storage state.
+Soubor s cookies je stejně cenný jako heslo, po nahrání ho smaž.
+
+**B) Přihlásit se v prohlížeči na serveru** (zkušební)
+
+U služby rozbal **Přihlásit se v prohlížeči na serveru** a dej **Otevřít přihlašovací stránku**.
+Chromium se spustí přímo v kontejneru a jeho obrazovka se ukáže v rozhraní: klikáš do obrázku, píšeš
+na klávesnici (heslo jde i vložit), kolečkem se posouvá. Až uvidíš svůj profil nebo úvodní stránku,
+dej **Uložit přihlášení**. Okno se po 15 minutách nečinnosti zavře samo. Služby někdy prohlížeč bez
+okna poznají a přihlášení (nebo captchu) odmítnou, pak použij cookies.
+
+**C) Z příkazové řádky** (jen když máš lokálně Python a Playwright):
 
 ```bash
 python -m scrobbler login netflix   # otevře Chromium, přihlas se, vyber profil, Enter
-python -m scrobbler login hbomax
-python -m scrobbler login appletv   # tv.apple.com: vpravo nahoře Přihlásit se, Apple ID (+ 2FA), Enter
 ```
 
-Apple TV+ nemá veřejné API ani historii sledování. Adaptér čte jen řadu „Pokračovat ve sledování“
+a soubor `data/state/<služba>.json` zkopíruj do `/mnt/user/appdata/watch-scrobbler/state/`.
+
+Po každém běhu se stav znovu uloží, takže se tokeny průběžně obnovují. Když přihlášení vyprší,
+ukáže to rozhraní červeně („vypršelo“) a stačí cookies nahrát znovu.
+
+Apple TV+ nemá ani historii sledování. Adaptér čte jen řadu „Pokračovat ve sledování“
 (Up Next) na tv.apple.com a dokoukané odvozuje ze změn mezi běhy (průběh nad prahem, dlaždice zmizela,
 objevil se další díl). Zachytí tedy jen to, co sleduješ od zapnutí adaptéru, starší historii ne.
 Země v adrese se nastaví volbou `storefront` (výchozí `cz`).
-
-Uloží se `data/state/<služba>.json` (cookies a localStorage). Zkopíruj je do datové složky na serveru,
-na Unraidu do `/mnt/user/appdata/watch-scrobbler/state/`. Po každém běhu se stav znovu uloží, takže se
-tokeny průběžně obnovují. Když přihlášení vyprší, ukáže to rozhraní červeně („vypršelo“) a stačí
-příkaz zopakovat.
 
 ### 4. Přihlášení do Traktu
 
@@ -147,14 +177,14 @@ v ní nahraď `tvuj-ucet` svým GitHub účtem (malými písmeny).
    U soukromého repa ji zkopíruj z Macu:
    `scp unraid/watch-scrobbler.xml root@tower:/boot/config/plugins/dockerMan/templates-user/my-watch-scrobbler.xml`.
 
-2. **Přihlášení ke službám a config** (z Macu, pokud už máš `data/` z lokálního běhu):
+2. **Config** (z Macu, jen pokud už máš `data/` z lokálního běhu):
 
    ```bash
-   scp data/state/*.json root@tower:/mnt/user/appdata/watch-scrobbler/state/
    scp data/config.yaml  root@tower:/mnt/user/appdata/watch-scrobbler/
    ```
 
-   Bez `config.yaml` aplikace běží s výchozím nastavením.
+   Bez `config.yaml` aplikace běží s výchozím nastavením. Přihlášení ke službám se nahrává
+   ve webovém rozhraní, viz [Přihlášení ke službám](#3-přihlášení-ke-službám).
 
 3. **Kontejner**: v GUI **Docker → Add Container → Template** vyber `watch-scrobbler`, vyplň tokeny
    (tajné hodnoty jsou maskované) a dej **Apply**. Šablona už nastavuje port 8765, složku
@@ -163,7 +193,8 @@ v ní nahraď `tvuj-ucet` svým GitHub účtem (malými písmeny).
    Kontejner, který už běží z lokálně sestaveného obrazu, stačí přepnout: **Edit** → pole
    **Repository** na `ghcr.io/<účet>/watch-scrobbler:latest` → **Apply**. Data v appdata zůstanou.
 
-4. Otevři `http://tower:8765`, přihlas se do Traktu (**Trakt → Přihlásit do Traktu**) a začni ve
+4. Otevři `http://tower:8765`, na stránce **Služby** nahraj cookies služeb, přihlas se do Traktu
+   (**Trakt → Přihlásit do Traktu**) a začni ve
    zkušebním režimu (viz [Zkušební běh](#5-zkušební-běh)).
 
 **Aktualizace**: na Macu `git push`, počkej na zelenou fajfku v **Actions** a na Unraidu
@@ -237,7 +268,7 @@ Floppy v seznamu **Odmítnuté** s odpovědí serveru a tlačítkem **znovu do F
 
 ```
 python -m scrobbler serve [--host 0.0.0.0] [--port 8765]   web, plánovač, webhooky
-python -m scrobbler login <služba>                          přihlášení přes viditelný prohlížeč
+python -m scrobbler login <služba>                          přihlášení přes viditelný prohlížeč (jde i ve webu)
 python -m scrobbler sync [<služba>|all]                     jedno kolo synchronizace
 python -m scrobbler discover <služba>                       uloží JSON odpovědi webu do data/discovery/
 python -m scrobbler trakt-auth                              přihlášení do Traktu kódem
@@ -280,6 +311,8 @@ scrobbler/
   floppy.py            klient Floppy (scrobble API)
   heuristics.py        průběh, čísla dílů, rozdíl snímků „Pokračovat ve sledování“
   browser.py           Playwright: uložené přihlášení, zachytávání odpovědí
+  cookies.py           import cookies z běžného prohlížeče (cookies.txt, JSON)
+  remote_login.py      přihlášení přes prohlížeč na serveru ovládaný z webu
   adapters/            netflix, hbomax, plex, appletv, continue_watching (základ pro Apple TV+, Oneplay a Prima+)
   web/                 šablony a styl rozhraní
 docs/                  dokumentace rozhraní a architektury

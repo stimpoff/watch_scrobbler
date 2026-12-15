@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not remote.active %}
+<h1>Přihlášení přes prohlížeč na serveru</h1>
+<div class="card"><p>Okno prohlížeče neběží. Otevři ho u služby na stránce <a href="/services">Služby</a>
+(„Přihlásit se v prohlížeči na serveru“).</p></div>
+{% else %}
+<h1>Přihlášení: {{ labels.get(remote.service, remote.service) }}</h1>
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <div class="row">
+      <button type="button" id="back" title="Zpět">←</button>
+      <input id="url" value="{{ remote.url }}" style="width:420px">
+      <button type="button" id="go">Otevřít</button>
+    </div>
+    <div class="row">
+      <form class="inline" method="post" action="/login/save"><button class="primary">Uložit přihlášení</button></form>
+      <form class="inline" method="post" action="/login/close"><button>Zavřít bez uložení</button></form>
+    </div>
+  </div>
+  <p class="muted small">Klikni do obrázku a piš jako obvykle (funguje i vložení přes ⌘V). Kolečkem myši se posouvá.
+  Až uvidíš svůj profil nebo úvodní stránku služby, dej <strong>Uložit přihlášení</strong>.
+  Okno se samo zavře po 15 minutách nečinnosti.</p>
+  <div id="screen" tabindex="0" class="remote-screen">
+    <img id="img" alt="obrazovka prohlížeče na serveru" draggable="false">
+  </div>
+  <div class="row" style="margin-top:8px">
+    <input id="text" placeholder="text k napsání (např. heslo)" style="width:320px" autocomplete="off">
+    <button type="button" id="send">Napsat</button>
+    <button type="button" data-key="Enter">Enter</button>
+    <button type="button" data-key="Tab">Tab</button>
+    <button type="button" data-key="Backspace">⌫</button>
+    <button type="button" data-key="Escape">Esc</button>
+    <span id="status" class="muted small"></span>
+  </div>
+</div>
+<script>
+(() => {
+  const W = 1280, H = 800;
+  const img = document.getElementById('img'), screen = document.getElementById('screen');
+  const status = document.getElementById('status'), urlBox = document.getElementById('url');
+  let busy = false, stopped = false;
+
+  async function send(ev) {
+    try {
+      const r = await fetch('/login/input', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                             body: JSON.stringify(ev)});
+      if (r.status === 409) { stop('Okno prohlížeče už neběží.'); return; }
+      const j = await r.json();
+      status.textContent = j.ok ? '' : ('Chyba: ' + j.error);
+      if (j.url && document.activeElement !== urlBox) urlBox.value = j.url;
+    } catch (e) { status.textContent = 'Spojení selhalo.'; }
+    refresh(150);
+  }
+  function stop(msg) { stopped = true; status.textContent = msg; }
+  function refresh(delay) {
+    if (busy || stopped) return;
+    busy = true;
+    setTimeout(() => { img.src = '/login/screen.jpg?t=' + Date.now(); }, delay || 0);
+  }
+  img.onload = () => { busy = false; setTimeout(refresh, 800); };
+  img.onerror = () => { busy = false; stop('Okno prohlížeče už neběží. Vrať se na Služby.'); };
+
+  img.addEventListener('click', (e) => {
+    const r = img.getBoundingClientRect();
+    screen.focus();
+    send({type: 'click', x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height});
+  });
+  screen.addEventListener('wheel', (e) => { e.preventDefault(); send({type: 'scroll', dy: e.deltaY}); }, {passive: false});
+  const SPECIAL = new Set(['Enter','Tab','Backspace','Delete','Escape','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown']);
+  screen.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey) return;              // ⌘V řeší událost paste
+    if (SPECIAL.has(e.key)) { e.preventDefault(); send({type: 'key', key: e.key}); }
+    else if (e.key.length === 1) { e.preventDefault(); send({type: 'text', text: e.key}); }
+  });
+  screen.addEventListener('paste', (e) => {
+    e.preventDefault();
+    const t = (e.clipboardData || window.clipboardData).getData('text');
+    if (t) send({type: 'text', text: t});
+  });
+  document.getElementById('send').onclick = () => {
+    const box = document.getElementById('text');
+    if (box.value) { send({type: 'text', text: box.value}); box.value = ''; }
+  };
+  document.querySelectorAll('[data-key]').forEach(b => b.onclick = () => send({type: 'key', key: b.dataset.key}));
+  document.getElementById('go').onclick = () => send({type: 'goto', url: urlBox.value});
+  urlBox.addEventListener('keydown', (e) => { if (e.key === 'Enter') send({type: 'goto', url: urlBox.value}); });
+  document.getElementById('back').onclick = () => send({type: 'back'});
+  refresh();
+  screen.focus();
+})();
+</script>
+{% endif %}
+{% endblock %}
