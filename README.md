@@ -87,7 +87,10 @@ zkontroluješ výsledek a až to sedí, režim vypneš.
 
 ## Docker a Unraid
 
-Obraz vychází z oficiálního obrazu Playwrightu (Chromium je uvnitř).
+Obraz vychází z oficiálního obrazu Playwrightu (Chromium je uvnitř). Nikde se nepublikuje, staví se
+lokálně tam, kde poběží.
+
+**Docker Compose** (kdekoli):
 
 ```bash
 docker compose up -d --build
@@ -95,19 +98,51 @@ docker compose up -d --build
 
 [docker-compose.yml](docker-compose.yml) mapuje port 8765 a složku `./data` do `/data`.
 
-**Unraid** (Docker → Add Container), pokud nepoužíváš compose:
+### Unraid
 
-| Pole | Hodnota |
-|---|---|
-| Repository | `watch-scrobbler:latest` (sestavit `docker build -t watch-scrobbler .` na Unraidu) |
-| Network | bridge |
-| Port | 8765 → 8765 |
-| Path | `/mnt/user/appdata/watch-scrobbler` → `/data` |
-| Extra Parameters | `--shm-size=1g` |
-| Variables | všechny z tabulky výše |
+V repu je šablona [unraid/watch-scrobbler.xml](unraid/watch-scrobbler.xml) a skript
+[unraid/build.sh](unraid/build.sh), který obraz sestaví a šablonu nainstaluje.
 
-Do `/mnt/user/appdata/watch-scrobbler/` patří `config.yaml` a složka `state/` s přihlášeními z Macu.
-Databáze `scrobbler.sqlite3` vznikne sama.
+1. **Zdroják na Unraid** (z Macu; `tower` nahraď adresou serveru):
+
+   ```bash
+   rsync -av --delete --exclude .git --exclude .venv --exclude data --exclude .env \
+     ~/GIT/watch_scrobbler/ root@tower:/mnt/user/appdata/watch-scrobbler-src/
+   ```
+
+2. **Přihlášení ke službám a config** (z Macu, pokud už máš `data/` z lokálního běhu):
+
+   ```bash
+   ssh root@tower mkdir -p /mnt/user/appdata/watch-scrobbler/state
+   scp data/state/*.json root@tower:/mnt/user/appdata/watch-scrobbler/state/
+   scp data/config.yaml  root@tower:/mnt/user/appdata/watch-scrobbler/
+   ```
+
+3. **Sestavení obrazu a šablona** (na Unraidu, přes `ssh root@tower` nebo terminál v GUI):
+
+   ```bash
+   cd /mnt/user/appdata/watch-scrobbler-src
+   bash unraid/build.sh
+   ```
+
+   Skript spustí `docker build -t watch-scrobbler:latest .`, zkopíruje šablonu do
+   `/boot/config/plugins/dockerMan/templates-user/my-watch-scrobbler.xml` a když v
+   `/mnt/user/appdata/watch-scrobbler/` chybí `config.yaml`, dá tam `config.example.yaml`.
+   První sestavení trvá pár minut (obraz Playwrightu má zhruba 2 GB).
+
+4. **Kontejner**: v GUI **Docker → Add Container → Template** vyber `watch-scrobbler`, vyplň tokeny
+   (tajné hodnoty jsou maskované) a dej **Apply**. Šablona už nastavuje port 8765, složku
+   `/mnt/user/appdata/watch-scrobbler` → `/data` a `--shm-size=1g` (Chromium potřebuje víc sdílené paměti).
+
+5. Otevři `http://tower:8765`, přihlas se do Traktu (**Trakt → Přihlásit do Traktu**) a začni ve
+   zkušebním režimu (viz [Zkušební běh](#5-zkušební-běh)).
+
+**Aktualizace**: zopakuj krok 1 a 3 a v Dockeru u kontejneru dej **Force update** nebo ho přes
+**Edit → Apply** vytvoř znovu. Data v appdata zůstanou. U lokálně sestaveného obrazu Unraid ukazuje
+stav aktualizace „not available“, to je v pořádku.
+
+Tokeny se nastavují v šabloně (Edit u kontejneru), ne ve webovém rozhraní. Rozhraní v **Nastavení**
+ukazuje, které jsou vyplněné.
 
 ---
 
@@ -215,6 +250,7 @@ scrobbler/
 docs/                  dokumentace rozhraní a architektury
 tests/                 testy (pytest tests/)
 homeassistant/         balíček pro HA
+unraid/                šablona pro Unraid a skript na sestavení obrazu
 ```
 
 ## Co zbývá

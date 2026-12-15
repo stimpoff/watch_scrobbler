@@ -1,0 +1,41 @@
+<?xml version="1.0"?>
+<!-- Unraid šablona pro watch_scrobbler.
+     Obraz se nikde nepublikuje: nejdřív ho na Unraidu sestav (unraid/build.sh),
+     pak tento soubor zkopíruj do /boot/config/plugins/dockerMan/templates-user/my-watch-scrobbler.xml
+     a v Docker → Add Container vyber šablonu „watch-scrobbler“. -->
+<Container version="2">
+  <Name>watch-scrobbler</Name>
+  <Repository>watch-scrobbler:latest</Repository>
+  <Registry/>
+  <Network>bridge</Network>
+  <MyIP/>
+  <Shell>bash</Shell>
+  <Privileged>false</Privileged>
+  <Support/>
+  <Project/>
+  <Overview>Vlastní scrobbler: čte historii sledování z Netflixu, HBO Max a Plexu (a zprávy z Home Assistantu), páruje přes TMDB a zapisuje do Traktu nebo Floppy. Webové rozhraní na portu 8765. Obraz je sestavený lokálně, stav aktualizace proto ukazuje „not available“, to je v pořádku.</Overview>
+  <Category>MediaApp:Video Tools:</Category>
+  <WebUI>http://[IP]:[PORT:8765]/</WebUI>
+  <TemplateURL/>
+  <Icon/>
+  <ExtraParams>--shm-size=1g</ExtraParams>
+  <PostArgs/>
+  <CPUset/>
+  <DateInstalled/>
+  <DonateText/>
+  <DonateLink/>
+  <Requires>Obraz watch-scrobbler:latest sestavený na Unraidu (unraid/build.sh v repu).</Requires>
+  <Config Name="Web UI" Target="8765" Default="8765" Mode="tcp" Description="Port webového rozhraní, webhooků z Home Assistantu a /healthz." Type="Port" Display="always" Required="true" Mask="false">8765</Config>
+  <Config Name="Data" Target="/data" Default="/mnt/user/appdata/watch-scrobbler" Mode="rw" Description="config.yaml, složka state/ s přihlášeními ke službám a databáze scrobbler.sqlite3." Type="Path" Display="always" Required="true" Mask="false">/mnt/user/appdata/watch-scrobbler</Config>
+  <Config Name="TMDB token" Target="TMDB_TOKEN" Default="" Mode="" Description="TMDB „API Read Access Token“ (začíná ey…) nebo v3 api key. themoviedb.org → Nastavení → API." Type="Variable" Display="always" Required="true" Mask="true"/>
+  <Config Name="Trakt Client ID" Target="TRAKT_CLIENT_ID" Default="" Mode="" Description="Z trakt.tv/oauth/applications. Prázdné = do Traktu se nezapisuje (jen Floppy)." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Trakt Client Secret" Target="TRAKT_CLIENT_SECRET" Default="" Mode="" Description="Z trakt.tv/oauth/applications." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Plex URL" Target="PLEX_URL" Default="http://192.168.1.10:32400" Mode="" Description="Adresa Plex serveru. Prázdné = Plex se nečte." Type="Variable" Display="always" Required="false" Mask="false">http://192.168.1.10:32400</Config>
+  <Config Name="Plex token" Target="PLEX_TOKEN" Default="" Mode="" Description="X-Plex-Token." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Webhook secret" Target="WEBHOOK_SECRET" Default="" Mode="" Description="Libovolný dlouhý řetězec, stejný jako scrobbler_secret v Home Assistantu." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Heslo k rozhraní" Target="UI_PASSWORD" Default="" Mode="" Description="Heslo k webovému rozhraní (uživatelské jméno libovolné). Prázdné = bez hesla." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Floppy URL" Target="FLOPPY_URL" Default="" Mode="" Description="Nepovinné: adresa Floppy, např. http://192.168.1.10:8000." Type="Variable" Display="always" Required="false" Mask="false"/>
+  <Config Name="Floppy token" Target="FLOPPY_TOKEN" Default="" Mode="" Description="Nepovinné: token z Floppy → Settings → Integrations → App tokens." Type="Variable" Display="always" Required="false" Mask="true"/>
+  <Config Name="Zkušební režim" Target="DRY_RUN" Default="" Mode="" Description="1 = nic nezapisovat do Traktu ani Floppy (přebije přepínač v Nastavení). Prázdné = řídí se Nastavením v rozhraní." Type="Variable" Display="advanced" Required="false" Mask="false"/>
+  <Config Name="Časové pásmo" Target="TZ" Default="Europe/Prague" Mode="" Description="Časové pásmo kontejneru." Type="Variable" Display="advanced" Required="false" Mask="false">Europe/Prague</Config>
+</Container>
