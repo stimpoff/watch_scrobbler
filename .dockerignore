@@ -1,0 +1,12 @@
+.git
+.github
+.venv
+.env
+data
+tests
+docs
+unraid
+homeassistant
+**/__pycache__
+**/*.pyc
+.DS_Store

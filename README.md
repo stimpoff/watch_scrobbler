@@ -94,10 +94,17 @@ zkontroluješ výsledek a až to sedí, režim vypneš.
 
 ## Docker a Unraid
 
-Obraz vychází z oficiálního obrazu Playwrightu (Chromium je uvnitř). Nikde se nepublikuje, staví se
-lokálně tam, kde poběží.
+Obraz vychází z oficiálního obrazu Playwrightu (Chromium je uvnitř). Staví ho
+[GitHub Actions](.github/workflows/docker.yml) při každém pushi na `master` a nahrávají ho do
+GitHub Container Registry jako `ghcr.io/<účet>/watch-scrobbler` se dvěma tagy:
 
-**Docker Compose** (kdekoli):
+- `latest`: vždy poslední `master`, ten používá Unraid,
+- `sha-xxxxxxx`: konkrétní commit, kdyby bylo potřeba vrátit se ke starší verzi.
+
+Build trvá pár minut, průběh je v záložce **Actions** na GitHubu. Jde spustit i ručně
+(**Actions → Docker obraz → Run workflow**).
+
+**Docker Compose** (kdekoli, sestaví obraz lokálně):
 
 ```bash
 docker compose up -d --build
@@ -105,48 +112,69 @@ docker compose up -d --build
 
 [docker-compose.yml](docker-compose.yml) mapuje port 8765 a složku `./data` do `/data`.
 
-### Unraid
+### GitHub (jednou)
 
-V repu je šablona [unraid/watch-scrobbler.xml](unraid/watch-scrobbler.xml) a skript
-[unraid/build.sh](unraid/build.sh), který obraz sestaví a šablonu nainstaluje.
-
-1. **Zdroják na Unraid** (z Macu; `tower` nahraď adresou serveru):
+1. Na GitHubu vytvoř prázdný repozitář `watch_scrobbler` (bez README a .gitignore). Může být soukromý.
+2. Na Macu:
 
    ```bash
-   rsync -av --delete --exclude .git --exclude .venv --exclude data --exclude .env \
-     ~/GIT/watch_scrobbler/ root@tower:/mnt/user/appdata/watch-scrobbler-src/
+   cd ~/GIT/watch_scrobbler
+   git remote add origin https://github.com/<účet>/watch_scrobbler.git
+   git push -u origin master
    ```
+
+3. Počkej, až v **Actions** doběhne „Docker obraz“ (zelená fajfka).
+4. Obraz je zatím soukromý. Na GitHubu otevři svůj profil → **Packages → watch-scrobbler →
+   Package settings → Change visibility → Public**. V obrazu nejsou žádná tajemství (tokeny jsou
+   jen v šabloně na Unraidu a v appdata), takže veřejný obraz je nejjednodušší.
+
+   Pokud chceš obraz nechat soukromý, vytvoř na GitHubu *Personal access token (classic)* s právem
+   `read:packages` a na Unraidu se jednou přihlas: `docker login ghcr.io -u <účet>` (heslo = token).
+
+### Unraid
+
+V repu je šablona [unraid/watch-scrobbler.xml](unraid/watch-scrobbler.xml). Před prvním pushem
+v ní nahraď `tvuj-ucet` svým GitHub účtem (malými písmeny).
+
+1. **Šablona** (na Unraidu, přes `ssh root@tower` nebo terminál v GUI). U veřejného repa:
+
+   ```bash
+   wget -O /boot/config/plugins/dockerMan/templates-user/my-watch-scrobbler.xml \
+     https://raw.githubusercontent.com/<účet>/watch_scrobbler/master/unraid/watch-scrobbler.xml
+   mkdir -p /mnt/user/appdata/watch-scrobbler/state
+   ```
+
+   U soukromého repa ji zkopíruj z Macu:
+   `scp unraid/watch-scrobbler.xml root@tower:/boot/config/plugins/dockerMan/templates-user/my-watch-scrobbler.xml`.
 
 2. **Přihlášení ke službám a config** (z Macu, pokud už máš `data/` z lokálního běhu):
 
    ```bash
-   ssh root@tower mkdir -p /mnt/user/appdata/watch-scrobbler/state
    scp data/state/*.json root@tower:/mnt/user/appdata/watch-scrobbler/state/
    scp data/config.yaml  root@tower:/mnt/user/appdata/watch-scrobbler/
    ```
 
-3. **Sestavení obrazu a šablona** (na Unraidu, přes `ssh root@tower` nebo terminál v GUI):
+   Bez `config.yaml` aplikace běží s výchozím nastavením.
 
-   ```bash
-   cd /mnt/user/appdata/watch-scrobbler-src
-   bash unraid/build.sh
-   ```
-
-   Skript spustí `docker build -t watch-scrobbler:latest .`, zkopíruje šablonu do
-   `/boot/config/plugins/dockerMan/templates-user/my-watch-scrobbler.xml` a když v
-   `/mnt/user/appdata/watch-scrobbler/` chybí `config.yaml`, dá tam `config.example.yaml`.
-   První sestavení trvá pár minut (obraz Playwrightu má zhruba 2 GB).
-
-4. **Kontejner**: v GUI **Docker → Add Container → Template** vyber `watch-scrobbler`, vyplň tokeny
+3. **Kontejner**: v GUI **Docker → Add Container → Template** vyber `watch-scrobbler`, vyplň tokeny
    (tajné hodnoty jsou maskované) a dej **Apply**. Šablona už nastavuje port 8765, složku
    `/mnt/user/appdata/watch-scrobbler` → `/data` a `--shm-size=1g` (Chromium potřebuje víc sdílené paměti).
 
-5. Otevři `http://tower:8765`, přihlas se do Traktu (**Trakt → Přihlásit do Traktu**) a začni ve
+   Kontejner, který už běží z lokálně sestaveného obrazu, stačí přepnout: **Edit** → pole
+   **Repository** na `ghcr.io/<účet>/watch-scrobbler:latest` → **Apply**. Data v appdata zůstanou.
+
+4. Otevři `http://tower:8765`, přihlas se do Traktu (**Trakt → Přihlásit do Traktu**) a začni ve
    zkušebním režimu (viz [Zkušební běh](#5-zkušební-běh)).
 
-**Aktualizace**: zopakuj krok 1 a 3 a v Dockeru u kontejneru dej **Force update** nebo ho přes
-**Edit → Apply** vytvoř znovu. Data v appdata zůstanou. U lokálně sestaveného obrazu Unraid ukazuje
-stav aktualizace „not available“, to je v pořádku.
+**Aktualizace**: na Macu `git push`, počkej na zelenou fajfku v **Actions** a na Unraidu
+**Docker → Check for Updates** → u kontejneru **Update** (nebo **Update All**). Data v appdata zůstanou.
+Automaticky to umí plugin *CA Auto Update Applications*.
+
+**Návrat ke starší verzi**: v **Edit** dej do Repository místo `:latest` tag `:sha-xxxxxxx`
+ze stránky balíčku na GitHubu (profil → Packages → watch-scrobbler), po opravě zase `:latest`.
+
+**Bez GitHubu**: [unraid/build.sh](unraid/build.sh) sestaví obraz přímo na Unraidu ze zdrojáku
+(zkopírovaného třeba přes `rsync`) pod stejným jménem a nainstaluje šablonu.
 
 Tokeny se nastavují v šabloně (Edit u kontejneru), ne ve webovém rozhraní. Rozhraní v **Nastavení**
 ukazuje, které jsou vyplněné.
@@ -257,7 +285,8 @@ scrobbler/
 docs/                  dokumentace rozhraní a architektury
 tests/                 testy (pytest tests/)
 homeassistant/         balíček pro HA
-unraid/                šablona pro Unraid a skript na sestavení obrazu
+unraid/                šablona pro Unraid a záložní skript na sestavení obrazu
+.github/workflows/     build obrazu do ghcr.io při pushi na master
 ```
 
 ## Co zbývá
